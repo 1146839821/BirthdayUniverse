@@ -7,6 +7,7 @@ import { InputManager } from '../core/InputManager';
 import type { SceneController } from '../core/SceneController';
 import { CanvasExperience } from '../fallback/CanvasExperience';
 import { StoryView } from '../ui/StoryView';
+import { PhotoDialog } from '../ui/PhotoDialog';
 
 export class StoryDirector {
   readonly #view = new StoryView();
@@ -14,7 +15,9 @@ export class StoryDirector {
   readonly #assets = new AssetManager();
   readonly #lifecycle = new AbortController();
   readonly #motion = matchMedia('(prefers-reduced-motion: reduce)');
-  readonly #lastAct: Act = 'memories';
+  readonly #lastAct: Act = 'heart';
+  readonly #dialog: PhotoDialog;
+  #photoIndex = 0;
   #renderer?: SceneController;
   #state = initialStory;
   #elapsed = 0;
@@ -28,14 +31,26 @@ export class StoryDirector {
     this.#audio = new AudioManager(content.audio);
     this.#audio.onchange = () => this.#view.renderSound(this.#audio.state);
     const { signal } = this.#lifecycle;
+    this.#dialog = new PhotoDialog(content.photos, this.#assets, (open, index) => {
+      this.#photoIndex = index;
+      this.#renderer?.hold?.(open);
+      document.body.dataset.photoOpen = String(open);
+      this.#dirty = true;
+    }, signal);
     this.#view.next.addEventListener('click', () => this.#act('next'), { signal });
     this.#view.back.addEventListener('click', () => this.#act('back'), { signal });
     this.#view.skip.addEventListener('click', () => this.#act('skip'), { signal });
     this.#view.sound.addEventListener('click', () => this.#audio.toggle(), { signal });
+    this.#view.photoOpen.addEventListener('click', () => this.#dialog.open(this.#photoIndex), { signal });
+    this.#view.photoPrev.addEventListener('click', () => this.#selectPhoto(-1), { signal });
+    this.#view.photoNext.addEventListener('click', () => this.#selectPhoto(1), { signal });
     new InputManager(this.#view.world, {
       hold: (held) => this.#renderer?.hold?.(held),
       drag: (dx, dy) => this.#renderer?.drag?.(dx, dy),
-      tap: (x, y) => this.#renderer?.pick?.(x, y),
+      tap: (x, y) => {
+        const index = this.#renderer?.pick?.(x, y);
+        if (typeof index === 'number' && this.#state.act === 'memories') this.#dialog.open(index);
+      },
     }, signal);
     document.addEventListener('visibilitychange', () => this.#visibility(document.hidden), { signal });
     window.addEventListener('pagehide', (event) => {
@@ -59,11 +74,11 @@ export class StoryDirector {
       const { RenderEngine } = await import('../core/RenderEngine');
       if (generation !== this.#generation || this.#lifecycle.signal.aborted) return;
       this.#setRenderer(new RenderEngine(this.#view.world, () => {
-        this.#setRenderer(new CanvasExperience(this.#view.world));
-      }));
+        this.#setRenderer(new CanvasExperience(this.#view.world, this.content.photos, this.#assets, () => { this.#dirty = true; }));
+      }, this.content.photos, this.#assets, () => { this.#dirty = true; }));
     } catch {
       if (generation === this.#generation && !this.#lifecycle.signal.aborted) {
-        this.#setRenderer(new CanvasExperience(this.#view.world));
+        this.#setRenderer(new CanvasExperience(this.#view.world, this.content.photos, this.#assets, () => { this.#dirty = true; }));
       }
     }
   }
@@ -77,10 +92,20 @@ export class StoryDirector {
   }
 
   #updateView() {
-    this.#view.render(this.#state, this.#lastAct, this.content.playback.allowSkip);
+    this.#view.render(this.#state, this.#lastAct, this.content.playback.allowSkip, this.content.recipientName, this.content.photos.length);
+  }
+
+  #selectPhoto(delta: number) {
+    const count = this.content.photos.length;
+    if (count < 2) return;
+    this.#photoIndex = (this.#photoIndex + delta + count) % count;
+    this.#renderer?.select?.(this.#photoIndex);
+    this.#view.photoOpen.textContent = `查看照片 ${this.#photoIndex + 1} / ${count}`;
+    this.#dirty = true;
   }
 
   #act(action: StoryAction) {
+    if (this.#dialog.visible) return;
     const next = storyTransition(this.#state, action, this.#lastAct);
     if (next === this.#state) return;
     if (action === 'next' && this.#state.act === 'intro') this.#audio.start();
@@ -99,12 +124,12 @@ export class StoryDirector {
     this.#request = 0;
     const dt = this.#previous ? Math.min((now - this.#previous) / 1000, .08) : 0;
     this.#previous = now;
-    this.#elapsed += dt;
+    if (!this.#dialog.visible) this.#elapsed += dt;
     if (this.#state.act === 'intro' && this.#state.phase === 'exiting' && this.#elapsed >= (this.#motion.matches ? .15 : 2.3)) {
       this.#act('arrive');
     }
-    if (this.#dirty || !this.#motion.matches) {
-      this.#renderer?.render({ state: this.#state, elapsed: this.#elapsed, dt, reduced: this.#motion.matches });
+    if (this.#dirty || (!this.#motion.matches && !this.#dialog.visible)) {
+      this.#renderer?.render({ state: this.#state, elapsed: this.#elapsed, dt: this.#dirty && this.#motion.matches ? 0 : dt, reduced: this.#motion.matches });
       this.#dirty = false;
     }
     this.#schedule();
@@ -123,6 +148,7 @@ export class StoryDirector {
   }
 
   dispose() {
+    this.#dialog.close();
     this.#lifecycle.abort();
     this.#visibility(true);
     this.#renderer?.dispose();

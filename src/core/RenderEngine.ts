@@ -4,6 +4,9 @@ import { createSpace } from '../effects/Space';
 import { QualityManager, qualitySettings } from './QualityManager';
 import type { Quality } from './QualityManager';
 import type { SceneController, SceneFrame } from './SceneController';
+import type { Photo } from '../config/ContentConfig';
+import type { AssetManager } from './AssetManager';
+import { MemorySpace } from '../scenes/MemorySpace';
 
 const flightEase = gsap.parseEase('power2.inOut');
 
@@ -18,6 +21,13 @@ export class RenderEngine implements SceneController {
   #baseDistance = 15;
   #time = 0;
   #center = new Vector2();
+  #memories?: MemorySpace;
+  #dpr = 1;
+  #aspect = 1;
+  #arrival = 0;
+  #arrivalAmplitude = 0;
+  #lastFlight = 0;
+  #lastAct = 'intro';
   #onLost = (event: Event) => {
     event.preventDefault();
     this.unavailable();
@@ -26,6 +36,9 @@ export class RenderEngine implements SceneController {
   constructor(
     private readonly world: HTMLElement,
     private readonly unavailable: () => void,
+    private readonly photos: Photo[],
+    private readonly assets: AssetManager,
+    private readonly changed: () => void,
     override?: Quality,
   ) {
     const context = this.#canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'default' });
@@ -44,9 +57,11 @@ export class RenderEngine implements SceneController {
     const w = Math.max(1, this.world.clientWidth), h = Math.max(1, this.world.clientHeight);
     const settings = qualitySettings[this.#quality.level];
     const dpr = Math.min(window.devicePixelRatio || 1, settings.dpr);
+    this.#dpr = dpr;
     const offset = h * (w > h && h <= 520 ? .19 : .13);
     this.#camera.setViewOffset(w, h, 0, offset, w, h);
     this.#baseDistance = Math.max(15, 8.6 * h / w);
+    this.#aspect = w / h;
     this.#renderer.setPixelRatio(dpr);
     this.#renderer.setSize(w, h, false);
     this.#center.set(this.#canvas.width * .5, (h / 2 + offset) * dpr);
@@ -56,6 +71,7 @@ export class RenderEngine implements SceneController {
       points.material.uniforms.uDpr.value = dpr;
       points.material.uniforms.uCenter.value = this.#center;
     }
+    this.#memories?.resize(settings.particles, dpr);
   }
 
   render({ state, elapsed, dt, reduced }: SceneFrame) {
@@ -66,9 +82,16 @@ export class RenderEngine implements SceneController {
     this.#time += reduced ? 0 : dt;
     const departing = state.act === 'intro' && state.phase === 'exiting' && !reduced;
     const flight = departing ? flightEase(Math.min(1, elapsed / 2.3)) : 0;
-    const arrival = state.act === 'intro' || reduced ? 0 : 1 - flightEase(Math.min(elapsed, 1.8) / 1.8);
-    const surge = Math.max(flight, arrival);
-    this.#camera.position.set(Math.sin(this.#time * .19) * .24, Math.cos(this.#time * .14) * .12, this.#baseDistance - surge * 6);
+    if (state.act === 'memories' && this.#lastAct === 'intro') {
+      this.#arrival = 1.8;
+      this.#arrivalAmplitude = this.#lastFlight;
+    }
+    this.#lastAct = state.act;
+    this.#lastFlight = flight;
+    this.#arrival = state.act === 'intro' || reduced ? 0 : Math.max(0, this.#arrival - dt);
+    const surge = Math.max(flight, flightEase(this.#arrival / 1.8) * this.#arrivalAmplitude);
+    const heartDistance = state.act === 'heart' ? Math.max(0, (.76 - this.#aspect) * 10) * (reduced ? 1 : flightEase(Math.min(elapsed / 4.8, 1))) : 0;
+    this.#camera.position.set(Math.sin(this.#time * .19) * .24, Math.cos(this.#time * .14) * .12, this.#baseDistance - surge * 6 + heartDistance);
     this.#camera.lookAt(0, 0, -2);
     this.#space.origin.visible = state.act === 'intro';
     this.#space.galaxy.rotation.y = this.#time * .077 + flight * .39;
@@ -78,8 +101,28 @@ export class RenderEngine implements SceneController {
       points.material.uniforms.uTime.value = this.#time;
       points.material.uniforms.uWarp.value = surge * .9;
     }
+    if (state.act === 'memories' || state.act === 'heart' || departing) {
+      if (!this.#memories) {
+        this.#memories = new MemorySpace(this.photos, this.assets, this.changed);
+        this.#memories.resize(qualitySettings[this.#quality.level].particles, this.#dpr);
+        this.#scene.add(this.#memories.root);
+      }
+      this.#memories.update({ state, elapsed, dt, reduced });
+    } else {
+      this.#memories?.dispose();
+      this.#memories = undefined;
+    }
     this.#renderer.render(this.#scene, this.#camera);
+    if (import.meta.env.VITE_E2E === '1') {
+      this.world.dataset.resources = `${this.#renderer.info.memory.geometries}/${this.#renderer.info.memory.textures}`;
+      this.world.dataset.frames = this.#memories?.counts ?? '';
+    }
   }
+
+  hold(held: boolean) { this.#memories?.hold(held); }
+  drag(dx: number, dy: number) { this.#memories?.drag(dx, dy); }
+  pick(x: number, y: number) { return this.#memories?.pick(this.#camera, this.#canvas.getBoundingClientRect(), x, y); }
+  select(index: number) { this.#memories?.select(index); }
 
   dispose() {
     this.#canvas.removeEventListener('webglcontextlost', this.#onLost);
@@ -89,6 +132,7 @@ export class RenderEngine implements SceneController {
       object.material.dispose();
     }
     texture?.dispose();
+    this.#memories?.dispose();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();
     this.#canvas.remove();

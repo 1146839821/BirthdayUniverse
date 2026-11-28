@@ -23,6 +23,10 @@ export class StoryView {
   readonly back = element<HTMLButtonElement>('back');
   readonly skip = element<HTMLButtonElement>('skip');
   readonly sound = element<HTMLButtonElement>('sound');
+  readonly gallery = element('gallery');
+  readonly photoOpen = element<HTMLButtonElement>('photo-open');
+  readonly photoPrev = element<HTMLButtonElement>('photo-prev');
+  readonly photoNext = element<HTMLButtonElement>('photo-next');
   readonly #chapter = element('chapter');
   readonly #title = element('title');
   readonly #description = element('description');
@@ -35,7 +39,7 @@ export class StoryView {
   });
   #lastAct?: Act;
 
-  render(state: StoryState, lastAct: Act, allowSkip: boolean) {
+  render(state: StoryState, lastAct: Act, allowSkip: boolean, recipient: string, photoCount: number) {
     const content = chapters[state.act];
     const index = acts.indexOf(state.act);
     document.body.dataset.act = state.act;
@@ -44,13 +48,16 @@ export class StoryView {
     for (const [i, tick] of this.#ticks.entries()) tick.dataset.reached = String(i <= index);
     const departing = state.phase === 'exiting';
     this.#chapter.textContent = content.label;
-    this.#title.textContent = content.title;
+    this.#title.textContent = state.act === 'heart' ? `${recipient}，我的心一直在你身边` : content.title;
     this.#description.textContent = content.description;
     this.next.textContent = departing ? '正在穿越星海' : content.next;
     this.next.hidden = state.act === lastAct;
     this.next.disabled = departing;
     this.back.hidden = state.act === 'intro' && !departing;
-    this.skip.hidden = !allowSkip || !departing;
+    this.skip.hidden = !allowSkip || (!departing && state.act !== 'memories');
+    this.skip.textContent = state.act === 'memories' ? '跳过相册' : '跳过';
+    this.gallery.hidden = state.act !== 'memories' || !photoCount;
+    this.photoNext.hidden = this.photoPrev.hidden = photoCount < 2;
     if (this.#lastAct && this.#lastAct !== state.act) this.#title.focus({ preventScroll: true });
     this.#lastAct = state.act;
   }

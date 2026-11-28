@@ -15,4 +15,5 @@ export interface SceneController {
   drag?(dx: number, dy: number): void;
   hold?(held: boolean): void;
   pick?(x: number, y: number): number | undefined;
+  select?(index: number): void;
 }

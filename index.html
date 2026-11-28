@@ -20,6 +20,11 @@
       <p id="chapter" class="chapter">来自远方的一封信</p>
       <h1 id="title" tabindex="-1">有一份特别的礼物，正在穿越星海。</h1>
       <p id="description">今天，有一个很特别的人过生日。虽然我现在不能陪在她身边，但我准备了一份特别的惊喜。</p>
+      <div id="gallery" hidden>
+        <button id="photo-prev" type="button" aria-label="上一张">‹</button>
+        <button id="photo-open" type="button">查看照片</button>
+        <button id="photo-next" type="button" aria-label="下一张">›</button>
+      </div>
       <div class="actions">
         <button id="back" type="button" hidden>返回</button>
         <button id="next" class="primary" type="button" disabled>开启惊喜</button>
@@ -27,6 +32,22 @@
       </div>
       <noscript><p>请启用 JavaScript，打开这份生日祝福。</p></noscript>
     </main>
+    <dialog id="photo-dialog" aria-labelledby="photo-caption" hidden>
+      <div class="photo-details">
+        <button id="photo-close" type="button" aria-label="关闭照片">×</button>
+        <div class="photo-mat">
+          <img id="photo-image" alt="" hidden>
+          <p id="photo-status" role="status">正在打开照片</p>
+        </div>
+        <h2 id="photo-caption"></h2>
+        <time id="photo-date" hidden></time>
+        <div class="photo-navigation">
+          <button id="detail-prev" type="button" aria-label="上一张照片">‹</button>
+          <span id="photo-counter" aria-live="polite"></span>
+          <button id="detail-next" type="button" aria-label="下一张照片">›</button>
+        </div>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,5 +1,8 @@
 import type { SceneController, SceneFrame } from '../core/SceneController';
 import { randomFrom } from '../effects/random';
+import { heartOutline } from '../effects/heartShape';
+import type { Photo } from '../config/ContentConfig';
+import type { AssetManager } from '../core/AssetManager';
 
 export class CanvasExperience implements SceneController {
   readonly kind: 'canvas' | 'static';
@@ -10,11 +13,24 @@ export class CanvasExperience implements SceneController {
   #height = 1;
   #time = 0;
   #drawAfter = 0;
+  #index = 0;
+  #act = '';
+  #image?: HTMLImageElement | null;
+  #disposed = false;
+  readonly #heart;
 
-  constructor(private readonly world: HTMLElement) {
+  constructor(
+    private readonly world: HTMLElement,
+    private readonly photos: Photo[],
+    private readonly assets: AssetManager,
+    private readonly changed: () => void,
+  ) {
     const random = randomFrom(64);
     this.#stars = Array.from({ length: 270 }, () => ({
       x: random(), y: random(), size: .3 + random() ** 3 * 1.4, pulse: random() * 8,
+    }));
+    this.#heart = Array.from({ length: 1150 }, (_, index) => ({
+      ...heartOutline(random() * Math.PI * 2), scale: index % 5 ? Math.sqrt(random()) : .95, phase: random() * 6.28,
     }));
     this.kind = this.#ctx ? 'canvas' : 'static';
     if (this.#ctx) this.world.replaceChildren(this.#canvas);
@@ -50,6 +66,36 @@ export class CanvasExperience implements SceneController {
       ctx.fillRect(x, y, star.size, star.size);
     }
     ctx.globalAlpha = 1;
+    if (this.#act !== state.act) {
+      this.#act = state.act;
+      if (this.#act === 'memories') this.select(this.#index);
+    }
+    if (state.act === 'memories' && this.photos.length) {
+      const width = Math.min(w * .55, h * .42, 310), height = width * 1.24;
+      ctx.fillStyle = '#f4d8d7';
+      ctx.fillRect(cx - width / 2, cy - height / 2, width, height);
+      if (this.#image) {
+        const scale = Math.min((width - 14) / this.#image.width, (height - 24) / this.#image.height);
+        const a = this.#image.width * scale, b = this.#image.height * scale;
+        ctx.drawImage(this.#image, cx - a / 2, cy - b / 2 - 4, a, b);
+      } else {
+        ctx.fillStyle = '#503456';
+        ctx.fillRect(cx - width / 2 + 7, cy - height / 2 + 7, width - 14, height - 24);
+      }
+    }
+    if (state.act === 'heart') {
+      const size = Math.min(w * .37, h * .24);
+      const p = reduced ? 1 : Math.min(1, elapsed / 4);
+      const extent = (1 - p) ** 2 * size;
+      for (const [i, dot] of this.#heart.entries()) {
+        const x = cx + dot.x * dot.scale * size + Math.sin(dot.phase) * extent;
+        const y = cy - dot.y * dot.scale * size + Math.cos(dot.phase) * extent;
+        ctx.fillStyle = i % 6 ? '#eda1c8' : '#ffe4ad';
+        ctx.globalAlpha = .42 + .42 * (reduced ? .7 : Math.sin(t + dot.phase) ** 2);
+        ctx.fillRect(x, y, 1.5, 1.5);
+      }
+      ctx.globalAlpha = 1;
+    }
     if (state.act !== 'intro') return;
     const radius = Math.min(w, h) * (.18 + flight * .20);
     const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
@@ -65,7 +111,27 @@ export class CanvasExperience implements SceneController {
     ctx.fillRect(cx - .5, cy - ray, 1, ray * 2);
   }
 
+  select(index: number) {
+    this.#index = index;
+    this.#image = undefined;
+    const photo = this.photos[index];
+    if (!photo) return;
+    void this.assets.image(photo.src).then((image) => {
+      if (this.#index !== index || this.#disposed) return;
+      this.#image = image;
+      this.changed();
+    });
+  }
+
+  pick(x: number, y: number) {
+    if (this.#act !== 'memories' || !this.photos.length) return undefined;
+    const bounds = this.world.getBoundingClientRect();
+    if (Math.abs(x - bounds.left - bounds.width / 2) < bounds.width * .28 && Math.abs(y - bounds.top - bounds.height * .37) < bounds.height * .22) return this.#index;
+    return undefined;
+  }
+
   dispose() {
+    this.#disposed = true;
     this.#canvas.remove();
   }
 }

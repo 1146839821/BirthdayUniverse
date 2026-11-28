@@ -1,4 +1,5 @@
 import { assetUrl, defaultContent, parseContent } from '../config/ContentConfig';
+import { demoPhotos } from '../config/demoContent';
 
 export async function loadContent() {
   const abort = new AbortController();
@@ -6,7 +7,12 @@ export async function loadContent() {
   try {
     const response = await fetch(assetUrl('birthday.json'), { signal: abort.signal });
     if (!response.ok) throw new Error(`配置请求失败 (${response.status})`);
-    return parseContent(await response.json());
+    const raw: unknown = await response.json();
+    const content = parseContent(raw);
+    if (typeof raw === 'object' && raw !== null && 'demo' in raw && raw.demo === true) {
+      return { ...content, photos: demoPhotos };
+    }
+    return content;
   } catch {
     return defaultContent;
   } finally {
@@ -21,18 +27,25 @@ export class AssetManager {
     const existing = this.#images.get(path);
     if (existing) return existing;
     const result = new Promise<HTMLImageElement | null>((resolve) => {
-      const image = new Image();
-      const finish = (loaded: HTMLImageElement | null) => {
-        window.clearTimeout(timer);
-        image.onload = image.onerror = null;
-        if (!loaded) image.removeAttribute('src');
-        resolve(loaded);
+      const load = (retry: boolean) => {
+        const image = new Image();
+        const finish = (loaded: HTMLImageElement | null, timedOut = false) => {
+          window.clearTimeout(timer);
+          image.onload = image.onerror = null;
+          if (!loaded) image.removeAttribute('src');
+          if (timedOut && retry) load(false);
+          else resolve(loaded);
+        };
+        const timer = window.setTimeout(() => {
+          const loaded = image.complete && image.naturalWidth > 0;
+          finish(loaded ? image : null, !loaded);
+        }, 10_000);
+        image.decoding = 'async';
+        image.onload = () => finish(image.naturalWidth ? image : null);
+        image.onerror = () => finish(null);
+        image.src = assetUrl(path);
       };
-      const timer = window.setTimeout(() => finish(null), 6500);
-      image.decoding = 'async';
-      image.onload = () => finish(image.naturalWidth ? image : null);
-      image.onerror = () => finish(null);
-      image.src = assetUrl(path);
+      load(true);
     });
     this.#images.set(path, result);
     return result;
