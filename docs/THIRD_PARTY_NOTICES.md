@@ -14,3 +14,5 @@
 运行时采用 [Three.js 0.187.0](https://github.com/mrdoob/three.js/tree/r187)（MIT，three.js authors）和 [GSAP 3.15.1](https://gsap.com/standard-license/)（GreenSock Standard License，用于本项目动画缓动）。依赖经 Vite 打包，本地加载。
 
 `public/demo/photos/` 为本项目生成的星景演示图。`node scripts/generate-demo.mjs` 使用本地 FFmpeg 编码，开发环境和生产站点直接读取已生成的 JPEG。
+
+演示肖像 `portrait*.jpg` 为基于演示星景和独立绘制剪影的虚构人物位图，通过 `node scripts/generate-portrait-demo.mjs` 在本地浏览器生成。

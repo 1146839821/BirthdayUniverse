@@ -15,7 +15,7 @@ export class StoryDirector {
   readonly #assets = new AssetManager();
   readonly #lifecycle = new AbortController();
   readonly #motion = matchMedia('(prefers-reduced-motion: reduce)');
-  readonly #lastAct: Act = 'heart';
+  readonly #lastAct: Act = 'portrait';
   readonly #dialog: PhotoDialog;
   #photoIndex = 0;
   #renderer?: SceneController;
@@ -74,13 +74,19 @@ export class StoryDirector {
       const { RenderEngine } = await import('../core/RenderEngine');
       if (generation !== this.#generation || this.#lifecycle.signal.aborted) return;
       this.#setRenderer(new RenderEngine(this.#view.world, () => {
-        this.#setRenderer(new CanvasExperience(this.#view.world, this.content.photos, this.#assets, () => { this.#dirty = true; }));
-      }, this.content.photos, this.#assets, () => { this.#dirty = true; }));
+        this.#setRenderer(new CanvasExperience(this.#view.world, this.content, this.#assets, () => { this.#dirty = true; }));
+      }, this.content, this.#assets, () => { this.#dirty = true; }, this.#qualityOverride()));
     } catch {
       if (generation === this.#generation && !this.#lifecycle.signal.aborted) {
-        this.#setRenderer(new CanvasExperience(this.#view.world, this.content.photos, this.#assets, () => { this.#dirty = true; }));
+        this.#setRenderer(new CanvasExperience(this.#view.world, this.content, this.#assets, () => { this.#dirty = true; }));
       }
     }
+  }
+
+  #qualityOverride() {
+    if (!import.meta.env.DEV && import.meta.env.VITE_E2E !== '1') return undefined;
+    const quality = new URLSearchParams(location.search).get('quality');
+    return quality === 'high' || quality === 'medium' || quality === 'low' ? quality : undefined;
   }
 
   #setRenderer(renderer: SceneController) {
@@ -93,6 +99,7 @@ export class StoryDirector {
 
   #updateView() {
     this.#view.render(this.#state, this.#lastAct, this.content.playback.allowSkip, this.content.recipientName, this.content.photos.length);
+    if (this.#state.act === 'heart') this.#view.next.disabled = !this.#motion.matches && this.#elapsed < 4.8;
   }
 
   #selectPhoto(delta: number) {
@@ -106,6 +113,7 @@ export class StoryDirector {
 
   #act(action: StoryAction) {
     if (this.#dialog.visible) return;
+    if (action === 'next' && this.#state.act === 'heart' && !this.#motion.matches && this.#elapsed < 4.8) return;
     const next = storyTransition(this.#state, action, this.#lastAct);
     if (next === this.#state) return;
     if (action === 'next' && this.#state.act === 'intro') this.#audio.start();
@@ -128,6 +136,7 @@ export class StoryDirector {
     if (this.#state.act === 'intro' && this.#state.phase === 'exiting' && this.#elapsed >= (this.#motion.matches ? .15 : 2.3)) {
       this.#act('arrive');
     }
+    if (this.#state.act === 'heart' && this.#view.next.disabled && (this.#motion.matches || this.#elapsed >= 4.8)) this.#view.next.disabled = false;
     if (this.#dirty || (!this.#motion.matches && !this.#dialog.visible)) {
       this.#renderer?.render({ state: this.#state, elapsed: this.#elapsed, dt: this.#dirty && this.#motion.matches ? 0 : dt, reduced: this.#motion.matches });
       this.#dirty = false;

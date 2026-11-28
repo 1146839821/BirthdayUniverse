@@ -4,9 +4,10 @@ import { createSpace } from '../effects/Space';
 import { QualityManager, qualitySettings } from './QualityManager';
 import type { Quality } from './QualityManager';
 import type { SceneController, SceneFrame } from './SceneController';
-import type { Photo } from '../config/ContentConfig';
+import type { ContentConfig } from '../config/ContentConfig';
 import type { AssetManager } from './AssetManager';
 import { MemorySpace } from '../scenes/MemorySpace';
+import { PortraitScene } from '../scenes/PortraitScene';
 
 const flightEase = gsap.parseEase('power2.inOut');
 
@@ -22,6 +23,7 @@ export class RenderEngine implements SceneController {
   #time = 0;
   #center = new Vector2();
   #memories?: MemorySpace;
+  #portrait?: PortraitScene;
   #dpr = 1;
   #aspect = 1;
   #arrival = 0;
@@ -36,7 +38,7 @@ export class RenderEngine implements SceneController {
   constructor(
     private readonly world: HTMLElement,
     private readonly unavailable: () => void,
-    private readonly photos: Photo[],
+    private readonly content: ContentConfig,
     private readonly assets: AssetManager,
     private readonly changed: () => void,
     override?: Quality,
@@ -72,6 +74,12 @@ export class RenderEngine implements SceneController {
       points.material.uniforms.uCenter.value = this.#center;
     }
     this.#memories?.resize(settings.particles, dpr);
+    this.#resizePortrait();
+  }
+
+  #resizePortrait() {
+    const worldHeight = 2 * this.#baseDistance * Math.tan(43 * Math.PI / 360);
+    this.#portrait?.resize(qualitySettings[this.#quality.level].particles, this.#dpr, Math.min(8.7, worldHeight * this.#aspect * .77), Math.min(6.1, worldHeight * .55));
   }
 
   render({ state, elapsed, dt, reduced }: SceneFrame) {
@@ -103,7 +111,7 @@ export class RenderEngine implements SceneController {
     }
     if (state.act === 'memories' || state.act === 'heart' || departing) {
       if (!this.#memories) {
-        this.#memories = new MemorySpace(this.photos, this.assets, this.changed);
+        this.#memories = new MemorySpace(this.content.photos, this.assets, this.changed);
         this.#memories.resize(qualitySettings[this.#quality.level].particles, this.#dpr);
         this.#scene.add(this.#memories.root);
       }
@@ -112,10 +120,25 @@ export class RenderEngine implements SceneController {
       this.#memories?.dispose();
       this.#memories = undefined;
     }
+    if (state.act === 'portrait') {
+      if (!this.#portrait) {
+        this.#portrait = new PortraitScene(this.content, this.assets, this.changed);
+        this.#scene.add(this.#portrait.root);
+        this.#resizePortrait();
+      }
+      this.#portrait.root.quaternion.copy(this.#camera.quaternion);
+      this.#portrait.update({ state, elapsed, dt, reduced });
+      this.world.dataset.portrait = this.#portrait.phase;
+    } else if (this.#portrait) {
+      this.#portrait.dispose();
+      this.#portrait = undefined;
+      delete this.world.dataset.portrait;
+    }
     this.#renderer.render(this.#scene, this.#camera);
     if (import.meta.env.VITE_E2E === '1') {
       this.world.dataset.resources = `${this.#renderer.info.memory.geometries}/${this.#renderer.info.memory.textures}`;
       this.world.dataset.frames = this.#memories?.counts ?? '';
+      this.world.dataset.portraitEvidence = JSON.stringify(this.#portrait?.summary ?? null);
     }
   }
 
@@ -133,6 +156,7 @@ export class RenderEngine implements SceneController {
     }
     texture?.dispose();
     this.#memories?.dispose();
+    this.#portrait?.dispose();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();
     this.#canvas.remove();

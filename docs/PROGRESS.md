@@ -5,7 +5,7 @@
 | P0 工程基线 | PASS |
 | P1 星海与交互骨架 | PASS |
 | P2 相册与爱心 | PASS |
-| P3 肖像 | 待验证 |
+| P3 肖像 | PASS |
 | P4 许愿与情书 | 待验证 |
 | P5 兼容与性能 | 待验证 |
 | P6 私有构建与 Nginx | 待验证 |
@@ -37,3 +37,11 @@
 - `PW_CHANNEL=chrome npm run test:e2e -- --grep 'photos load'` 有 5 项通过，覆盖桌面 1、8、20、40 张与移动尺寸 20 张。规格矩阵其余三个手机尺寸组合按测试设置跳过。覆盖拖动与点击、404 占位、图片详情、走到爱心、返回后 GPU 几何和纹理数量回到开场基线。
 - 大相册测试初次因首帧 WebGL 编译与解码队列竞争丢失首批图片，调整解码时机及超时重试后复跑通过。构图调整后 `--grep '20 photos'` 桌面及移动尺寸 2/2 通过。
 - `artifacts/screenshots/` 中保存桌面和移动尺寸相册、详情与爱心各一张。截图使用存档姿态，完整运动的节奏和真机性能留待综合回归。进入 P3 肖像重构。
+
+## P3 肖像
+
+- 使用项目生成的虚构剪影作为演示主图。一次性离屏采样 RGB/alpha，使用确定性的属性顺序覆盖完整画面，支持画质降低后的较小绘制范围。由 GPU 插值聚合，最后淡入按比例适配的原图。无图展示星光环和昵称。
+- 同源图片请求显式启用 CORS。主图无法使用时依次检查相册候选。Canvas 使用低预算粒子及同一原图，静态分支可显示清晰图。
+- `PW_CHANNEL=chrome node scripts/generate-portrait-demo.mjs` 生成两份 JPEG。`npm run typecheck`、`npm run lint`、`npm run test:unit` 退出 0，单元测试 18/18。
+- `PW_CHANNEL=chrome npm run test:e2e -- --grep 'portrait|primary image|configured pictures|GPU reconstruction'` 5 项通过。覆盖两种视口清晰竖图、损坏 JPEG 和跨源拒绝后的透明横图回退、低档粒子预算、空相册，以及普通动态下真实的 GPU 聚合与最终揭示。桌面故障和动态用例的 3 个移动副本按测试设置跳过。
+- 截图 `artifacts/screenshots/{desktop,mobile}-portrait.png` 及 `desktop-portrait-forming.png`。真实用户肖像及微信图像解码留待所有者验收。

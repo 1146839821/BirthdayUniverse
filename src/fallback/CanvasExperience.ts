@@ -1,8 +1,9 @@
 import type { SceneController, SceneFrame } from '../core/SceneController';
 import { randomFrom } from '../effects/random';
 import { heartOutline } from '../effects/heartShape';
-import type { Photo } from '../config/ContentConfig';
+import type { ContentConfig } from '../config/ContentConfig';
 import type { AssetManager } from '../core/AssetManager';
+import { CanvasPortrait } from './CanvasPortrait';
 
 export class CanvasExperience implements SceneController {
   readonly kind: 'canvas' | 'static';
@@ -17,11 +18,12 @@ export class CanvasExperience implements SceneController {
   #act = '';
   #image?: HTMLImageElement | null;
   #disposed = false;
+  #portrait?: CanvasPortrait;
   readonly #heart;
 
   constructor(
     private readonly world: HTMLElement,
-    private readonly photos: Photo[],
+    private readonly content: ContentConfig,
     private readonly assets: AssetManager,
     private readonly changed: () => void,
   ) {
@@ -37,6 +39,8 @@ export class CanvasExperience implements SceneController {
     this.resize();
   }
 
+  get photos() { return this.content.photos; }
+
   resize() {
     this.#width = Math.max(1, this.world.clientWidth);
     this.#height = Math.max(1, this.world.clientHeight);
@@ -47,14 +51,24 @@ export class CanvasExperience implements SceneController {
 
   render(frame: SceneFrame) {
     const ctx = this.#ctx;
-    if (!ctx) return;
+    const { state, elapsed, reduced } = frame;
+    const w = this.#width, h = this.#height;
+    const cx = w * .5, cy = h * (w > h && h <= 520 ? .31 : .37);
+    if (this.#act !== state.act) {
+      this.#act = state.act;
+      this.#portrait?.dispose();
+      this.#portrait = undefined;
+      if (this.#act === 'memories') this.select(this.#index);
+      if (this.#act === 'portrait') this.#portrait = new CanvasPortrait(this.world, this.content, this.assets, this.changed);
+    }
+    if (!ctx) {
+      this.#portrait?.render(null, cx, cy, w, h, frame.dt, reduced);
+      return;
+    }
     this.#time += frame.dt;
     if (this.#time < this.#drawAfter && frame.dt !== 0) return;
     this.#drawAfter = this.#time + 1 / 27;
-    const { state, elapsed, reduced } = frame;
     const t = reduced ? 0 : this.#time;
-    const w = this.#width, h = this.#height;
-    const cx = w * .5, cy = h * (w > h && h <= 520 ? .31 : .37);
     ctx.clearRect(0, 0, w, h);
     const flight = state.act === 'intro' && state.phase === 'exiting' && !reduced ? Math.min(1, elapsed / 2.3) : 0;
     for (const [index, star] of this.#stars.entries()) {
@@ -66,10 +80,7 @@ export class CanvasExperience implements SceneController {
       ctx.fillRect(x, y, star.size, star.size);
     }
     ctx.globalAlpha = 1;
-    if (this.#act !== state.act) {
-      this.#act = state.act;
-      if (this.#act === 'memories') this.select(this.#index);
-    }
+    this.#portrait?.render(ctx, cx, cy, w, h, Math.max(frame.dt, reduced ? 0 : 1 / 27), reduced);
     if (state.act === 'memories' && this.photos.length) {
       const width = Math.min(w * .55, h * .42, 310), height = width * 1.24;
       ctx.fillStyle = '#f4d8d7';
@@ -132,6 +143,7 @@ export class CanvasExperience implements SceneController {
 
   dispose() {
     this.#disposed = true;
+    this.#portrait?.dispose();
     this.#canvas.remove();
   }
 }

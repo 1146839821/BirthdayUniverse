@@ -48,14 +48,15 @@ export class StoryView {
     for (const [i, tick] of this.#ticks.entries()) tick.dataset.reached = String(i <= index);
     const departing = state.phase === 'exiting';
     this.#chapter.textContent = content.label;
-    this.#title.textContent = state.act === 'heart' ? `${recipient}，我的心一直在你身边` : content.title;
+    this.#title.textContent = state.act === 'heart' ? `${recipient}，我的心一直在你身边` : state.act === 'portrait' ? `${recipient}，所有的星光都属于你` : content.title;
     this.#description.textContent = content.description;
+    this.#description.hidden = !content.description;
     this.next.textContent = departing ? '正在穿越星海' : content.next;
     this.next.hidden = state.act === lastAct;
     this.next.disabled = departing;
     this.back.hidden = state.act === 'intro' && !departing;
-    this.skip.hidden = !allowSkip || (!departing && state.act !== 'memories');
-    this.skip.textContent = state.act === 'memories' ? '跳过相册' : '跳过';
+    this.skip.hidden = !allowSkip || (!departing && state.act !== 'memories' && state.act !== 'heart');
+    this.skip.textContent = state.act === 'memories' ? '跳过相册' : state.act === 'heart' ? '跳过动画' : '跳过';
     this.gallery.hidden = state.act !== 'memories' || !photoCount;
     this.photoNext.hidden = this.photoPrev.hidden = photoCount < 2;
     if (this.#lastAct && this.#lastAct !== state.act) this.#title.focus({ preventScroll: true });

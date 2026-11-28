@@ -10,7 +10,7 @@ export async function loadContent() {
     const raw: unknown = await response.json();
     const content = parseContent(raw);
     if (typeof raw === 'object' && raw !== null && 'demo' in raw && raw.demo === true) {
-      return { ...content, photos: demoPhotos };
+      return { ...content, photos: demoPhotos, heroPortraitId: 'demo-portrait' };
     }
     return content;
   } catch {
@@ -41,6 +41,7 @@ export class AssetManager {
           finish(loaded ? image : null, !loaded);
         }, 10_000);
         image.decoding = 'async';
+        image.crossOrigin = 'anonymous';
         image.onload = () => finish(image.naturalWidth ? image : null);
         image.onerror = () => finish(null);
         image.src = assetUrl(path);
