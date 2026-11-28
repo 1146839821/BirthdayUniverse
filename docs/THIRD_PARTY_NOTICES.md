@@ -1,0 +1,12 @@
+# 第三方参考与许可
+
+四个候选的 GitHub 仓库和固定提交可达，已查看该版本 README、许可证、依赖入口及关键源码。四者仓库代码均采用 MIT。以下为独立实现的技术参考，仓库源码及其照片、音频、字体、模型均未纳入本站。
+
+| 参考 / 固定提交 | 取证文件 | 研究结论 |
+|---|---|---|
+| [Eternal Blossoms `dcabac2`](https://github.com/WuSuBuDuoMing/eternal-blossoms/tree/dcabac29e27773b84768f5a6ee20c30f3da46d6f) | `LICENSE`、`README.md`、`package.json`、`public/js/layouts.js`、`public/js/scene.js` | MIT，WuSuBuDuoMing。以多螺旋摆位、真实空间遮挡及 Raycaster 拾取为参考。上游含 Express、Three.js r158 以及 CanvasTexture 卡片。 |
+| [Valentine Demo `8761a91`](https://github.com/thanhzkda/Valentine-Demo/tree/8761a91976e43933dd88e0d2e295b30800d1745f) | `LICENSE`、`README.md`、`index.html`、`js/heart-scene.js`、`js/gestures.js` | MIT，thanhzkda。研究参数曲线、相片沿心形的姿态及粒子亮度分层。依赖由 HTML import map 指向 Three.js 0.160 和 MediaPipe，本站采用本地 Three.js 和指针输入。 |
+| [Memory Signal `b075384`](https://github.com/shuhari04/memory-signal-threejs/tree/b075384c731757982ea0ab5c015eae8a6ccfdd3c) | `LICENSE`、`README.md`、`package.json`、`main.js` | MIT，shuhari04。研究图像采样、`BufferGeometry` 属性与 shader 配合。上游使用 Three.js 0.184、Vite、lil-gui 和 Bloom。 |
+| [Birthday Bloom `660f59d`](https://github.com/naborajs/birthday-bloom/tree/660f59d3b5c49c134fd16b9be0ee101ca73e5e6c) | `LICENSE`、`README.md`、`package.json`、`src/components/birthday/Cake3D.tsx`、`FinalSurprise.tsx` | MIT，NABORAJ SARKAR。研究蛋糕饰件、蜡烛状态与结尾揭示的分段组织。上游使用 React、R3F、Drei 等，本站使用原生 DOM 和 Three.js。 |
+
+工具链直接依赖和精确版本见 `package.json` 与 `package-lock.json`。npm 包自带许可证头和许可证文件。

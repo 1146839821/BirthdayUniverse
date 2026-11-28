@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="description" content="一份来自远方的生日祝福。">
+    <meta name="theme-color" content="#080617">
+    <link rel="icon" href="%BASE_URL%demo/star.svg" type="image/svg+xml">
+    <title>穿越星海，只为你而来</title>
+  </head>
+  <body>
+    <div id="world" aria-hidden="true"></div>
+    <header class="top">
+      <span class="wordmark">穿越星海</span>
+      <div id="progress" aria-label="第 1 幕，共 6 幕"></div>
+      <button id="sound" type="button" hidden>开启音乐</button>
+    </header>
+    <main id="panel" class="story">
+      <p id="chapter" class="chapter">来自远方的一封信</p>
+      <h1 id="title" tabindex="-1">有一份特别的礼物，正在穿越星海。</h1>
+      <p id="description">今天，有一个很特别的人过生日。虽然我现在不能陪在她身边，但我准备了一份特别的惊喜。</p>
+      <div class="actions">
+        <button id="back" type="button" hidden>返回</button>
+        <button id="next" class="primary" type="button" disabled>开启惊喜</button>
+        <button id="skip" type="button" hidden>跳过</button>
+      </div>
+      <noscript><p>请启用 JavaScript，打开这份生日祝福。</p></noscript>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

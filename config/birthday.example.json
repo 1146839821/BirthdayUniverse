@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "siteTitle": "穿越星海，只为你而来",
+  "recipientName": "亲爱的",
+  "senderName": "",
+  "birthday": null,
+  "anniversary": null,
+  "timezone": "Asia/Shanghai",
+  "returnMessage": "再等我两三天，我就回来啦。",
+  "photos": [],
+  "heroPortraitId": null,
+  "audio": { "bgm": null, "voice": null, "bgmVolume": 0.45, "voiceVolume": 1 },
+  "letter": { "title": "迟到两三天的拥抱", "paragraphs": [], "signature": "" },
+  "wish": { "candleCount": 5 },
+  "features": { "anniversaryCounter": false, "hiddenMemory": false, "anniversaryPuzzle": false },
+  "playback": { "autoAdvance": true, "allowSkip": true }
+}

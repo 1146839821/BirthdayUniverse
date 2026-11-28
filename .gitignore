@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+private/
+.private-stage/
+.env*
+!.env.example
+dist/
+dist-private/
+dist-subpath/
+artifacts/
+test-results/
+playwright-report/
+coverage/
+*.local
+*.log
+*.tmp
