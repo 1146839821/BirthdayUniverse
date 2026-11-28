@@ -27,6 +27,7 @@ export class StoryView {
   readonly photoOpen = element<HTMLButtonElement>('photo-open');
   readonly photoPrev = element<HTMLButtonElement>('photo-prev');
   readonly photoNext = element<HTMLButtonElement>('photo-next');
+  readonly #panel = element('panel');
   readonly #chapter = element('chapter');
   readonly #title = element('title');
   readonly #description = element('description');
@@ -39,23 +40,32 @@ export class StoryView {
   });
   #lastAct?: Act;
 
-  render(state: StoryState, lastAct: Act, allowSkip: boolean, recipient: string, photoCount: number) {
+  render(state: StoryState, allowSkip: boolean, recipient: string, photoCount: number) {
     const content = chapters[state.act];
     const index = acts.indexOf(state.act);
     document.body.dataset.act = state.act;
     document.body.dataset.phase = state.phase;
+    document.body.dataset.wish = state.wish;
+    document.body.dataset.letter = state.letter;
     this.#progress.setAttribute('aria-label', `第 ${index + 1} 幕，共 ${acts.length} 幕`);
     for (const [i, tick] of this.#ticks.entries()) tick.dataset.reached = String(i <= index);
-    const departing = state.phase === 'exiting';
+    const departing = state.act === 'intro' && state.phase === 'exiting';
+    const blowing = state.act === 'wish' && state.wish === 'extinguishing';
+    const celebrating = state.act === 'wish' && (state.wish === 'fireworks' || state.wish === 'celebrated');
+    const opening = state.act === 'letter' && state.letter === 'opening';
+    this.#panel.hidden = state.act === 'letter' && state.letter === 'open';
     this.#chapter.textContent = content.label;
-    this.#title.textContent = state.act === 'heart' ? `${recipient}，我的心一直在你身边` : state.act === 'portrait' ? `${recipient}，所有的星光都属于你` : content.title;
-    this.#description.textContent = content.description;
-    this.#description.hidden = !content.description;
-    this.next.textContent = departing ? '正在穿越星海' : content.next;
-    this.next.hidden = state.act === lastAct;
-    this.next.disabled = departing;
+    const title = state.act === 'heart' ? `${recipient}，我的心一直在你身边` : state.act === 'portrait' ? `${recipient}，所有的星光都属于你` : celebrating ? 'Happy Birthday' : content.title;
+    const description = celebrating ? `${recipient}，生日快乐。` : content.description;
+    this.#title.textContent = title;
+    this.#description.textContent = description;
+    this.#description.hidden = !description;
+    this.next.textContent = departing ? '正在穿越星海' : blowing ? '烛光熄灭了' : celebrating ? '还有一份礼物' : opening ? '正在打开礼物' : content.next;
+    this.next.hidden = false;
+    this.next.disabled = departing || blowing || opening || (state.act === 'wish' && state.wish === 'fireworks');
     this.back.hidden = state.act === 'intro' && !departing;
-    this.skip.hidden = !allowSkip || (!departing && state.act !== 'memories' && state.act !== 'heart');
+    const skippable = departing || state.act === 'memories' || state.act === 'heart' || state.act === 'portrait' || blowing || opening || (state.act === 'wish' && state.wish === 'fireworks');
+    this.skip.hidden = !allowSkip || !skippable;
     this.skip.textContent = state.act === 'memories' ? '跳过相册' : state.act === 'heart' ? '跳过动画' : '跳过';
     this.gallery.hidden = state.act !== 'memories' || !photoCount;
     this.photoNext.hidden = this.photoPrev.hidden = photoCount < 2;

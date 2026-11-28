@@ -8,6 +8,7 @@ import type { ContentConfig } from '../config/ContentConfig';
 import type { AssetManager } from './AssetManager';
 import { MemorySpace } from '../scenes/MemorySpace';
 import { PortraitScene } from '../scenes/PortraitScene';
+import { RitualScene } from '../scenes/RitualScene';
 
 const flightEase = gsap.parseEase('power2.inOut');
 
@@ -24,6 +25,7 @@ export class RenderEngine implements SceneController {
   #center = new Vector2();
   #memories?: MemorySpace;
   #portrait?: PortraitScene;
+  #ritual?: RitualScene;
   #dpr = 1;
   #aspect = 1;
   #arrival = 0;
@@ -75,6 +77,7 @@ export class RenderEngine implements SceneController {
     }
     this.#memories?.resize(settings.particles, dpr);
     this.#resizePortrait();
+    this.#ritual?.resize(w, this.#aspect, dpr, settings.particles);
   }
 
   #resizePortrait() {
@@ -134,11 +137,26 @@ export class RenderEngine implements SceneController {
       this.#portrait = undefined;
       delete this.world.dataset.portrait;
     }
+    if (state.act === 'wish' || state.act === 'letter') {
+      if (this.#ritual?.act !== state.act) {
+        this.#ritual?.dispose();
+        this.#ritual = new RitualScene(state.act, this.content.wish.candleCount);
+        this.#scene.add(this.#ritual.root);
+        this.#ritual.resize(this.world.clientWidth, this.#aspect, this.#dpr, qualitySettings[this.#quality.level].particles);
+      }
+      this.#ritual.update({ state, elapsed, dt, reduced });
+    } else if (this.#ritual) {
+      this.#ritual.dispose();
+      this.#ritual = undefined;
+    }
+    const dimmed = state.act === 'wish' && state.wish === 'extinguishing';
+    this.#space.backdrop.material.color.setScalar(dimmed ? 1 - .59 * Math.sin(Math.PI * Math.min(1, elapsed / (reduced ? .3 : 1.35))) : 1);
     this.#renderer.render(this.#scene, this.#camera);
     if (import.meta.env.VITE_E2E === '1') {
       this.world.dataset.resources = `${this.#renderer.info.memory.geometries}/${this.#renderer.info.memory.textures}`;
       this.world.dataset.frames = this.#memories?.counts ?? '';
       this.world.dataset.portraitEvidence = JSON.stringify(this.#portrait?.summary ?? null);
+      this.world.dataset.ritual = JSON.stringify(this.#ritual?.summary ?? null);
     }
   }
 
@@ -157,6 +175,7 @@ export class RenderEngine implements SceneController {
     texture?.dispose();
     this.#memories?.dispose();
     this.#portrait?.dispose();
+    this.#ritual?.dispose();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();
     this.#canvas.remove();

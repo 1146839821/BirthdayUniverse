@@ -6,7 +6,7 @@
 | P1 星海与交互骨架 | PASS |
 | P2 相册与爱心 | PASS |
 | P3 肖像 | PASS |
-| P4 许愿与情书 | 待验证 |
+| P4 许愿与情书 | PASS |
 | P5 兼容与性能 | 待验证 |
 | P6 私有构建与 Nginx | 待验证 |
 | P7 交付回归 | 待验证 |
@@ -45,3 +45,11 @@
 - `PW_CHANNEL=chrome node scripts/generate-portrait-demo.mjs` 生成两份 JPEG。`npm run typecheck`、`npm run lint`、`npm run test:unit` 退出 0，单元测试 18/18。
 - `PW_CHANNEL=chrome npm run test:e2e -- --grep 'portrait|primary image|configured pictures|GPU reconstruction'` 5 项通过。覆盖两种视口清晰竖图、损坏 JPEG 和跨源拒绝后的透明横图回退、低档粒子预算、空相册，以及普通动态下真实的 GPU 聚合与最终揭示。桌面故障和动态用例的 3 个移动副本按测试设置跳过。
 - 截图 `artifacts/screenshots/{desktop,mobile}-portrait.png` 及 `desktop-portrait-forming.png`。真实用户肖像及微信图像解码留待所有者验收。
+
+## P4 许愿与情书
+
+- 接通六幕。使用物理材质和程序化几何生成三层蛋糕、奶油、金边与蜡烛。蜡烛缩灭后转入烟雾和多组 GPU 烟花，礼物盒的盒盖与丝带随开盒动作移动。情书以可选择、可滚动的 DOM 呈现。语音支持暂停和重播，播放时降低 BGM，iOS 类型设备使用静音回退。
+- `npm run typecheck`、`npm run lint`、`npm run test:unit` 退出 0，20/20 单元通过。`PW_CHANNEL=chrome npm run test:e2e -- --grep 'six acts'` 2/2 通过，覆盖桌面和移动尺寸的真实 WebGL 画面与六幕流程。
+- 验证了蜡烛亮灭、烟花开启、开盒前后状态和防重复触发，信件末尾可达，无音频仍可完成，重播后灯芯和盒盖恢复。页面资源请求均为同源。
+- 首次完整回归发现 Three.js 首次物理材质渲染会上传一张共享 DFG 查找表。核对已锁版本的 `WebGLRenderer.js` 及 `DFGLUTData.js` 后将其计入常驻基线，复跑以精确几何数与纹理数校验。跨三次重播的趋势在 P5 再验。
+- 截图 `artifacts/screenshots/{desktop,mobile}-{wish,fireworks,letter,letter-end}.png`。P5 验证故障恢复、响应式与性能。

@@ -8,6 +8,7 @@ import type { SceneController } from '../core/SceneController';
 import { CanvasExperience } from '../fallback/CanvasExperience';
 import { StoryView } from '../ui/StoryView';
 import { PhotoDialog } from '../ui/PhotoDialog';
+import { LetterView } from '../ui/LetterView';
 
 export class StoryDirector {
   readonly #view = new StoryView();
@@ -15,8 +16,9 @@ export class StoryDirector {
   readonly #assets = new AssetManager();
   readonly #lifecycle = new AbortController();
   readonly #motion = matchMedia('(prefers-reduced-motion: reduce)');
-  readonly #lastAct: Act = 'portrait';
+  readonly #lastAct: Act = 'letter';
   readonly #dialog: PhotoDialog;
+  readonly #letter: LetterView;
   #photoIndex = 0;
   #renderer?: SceneController;
   #state = initialStory;
@@ -26,10 +28,15 @@ export class StoryDirector {
   #suspended = false;
   #generation = 0;
   #dirty = true;
+  #portraitHold = 0;
 
   constructor(private readonly content: ContentConfig) {
     this.#audio = new AudioManager(content.audio);
-    this.#audio.onchange = () => this.#view.renderSound(this.#audio.state);
+    this.#letter = new LetterView(content);
+    this.#audio.onchange = () => {
+      this.#view.renderSound(this.#audio.state);
+      this.#letter.renderVoice(this.#audio.voiceState);
+    };
     const { signal } = this.#lifecycle;
     this.#dialog = new PhotoDialog(content.photos, this.#assets, (open, index) => {
       this.#photoIndex = index;
@@ -41,6 +48,9 @@ export class StoryDirector {
     this.#view.back.addEventListener('click', () => this.#act('back'), { signal });
     this.#view.skip.addEventListener('click', () => this.#act('skip'), { signal });
     this.#view.sound.addEventListener('click', () => this.#audio.toggle(), { signal });
+    this.#letter.replay.addEventListener('click', () => this.#act('replay'), { signal });
+    this.#letter.memories.addEventListener('click', () => this.#act('memories'), { signal });
+    this.#letter.voice.addEventListener('click', () => this.#audio.toggleVoice(), { signal });
     this.#view.photoOpen.addEventListener('click', () => this.#dialog.open(this.#photoIndex), { signal });
     this.#view.photoPrev.addEventListener('click', () => this.#selectPhoto(-1), { signal });
     this.#view.photoNext.addEventListener('click', () => this.#selectPhoto(1), { signal });
@@ -60,6 +70,7 @@ export class StoryDirector {
     window.addEventListener('pageshow', () => this.#visibility(document.hidden), { signal });
     window.addEventListener('resize', () => { this.#renderer?.resize(); this.#dirty = true; }, { signal, passive: true });
     this.#view.renderSound(this.#audio.state);
+    this.#letter.renderVoice(this.#audio.voiceState);
     this.#updateView();
     this.#visibility(document.hidden);
     this.#schedule();
@@ -98,8 +109,14 @@ export class StoryDirector {
   }
 
   #updateView() {
-    this.#view.render(this.#state, this.#lastAct, this.content.playback.allowSkip, this.content.recipientName, this.content.photos.length);
+    this.#view.render(this.#state, this.content.playback.allowSkip, this.content.recipientName, this.content.photos.length);
     if (this.#state.act === 'heart') this.#view.next.disabled = !this.#motion.matches && this.#elapsed < 4.8;
+    if (this.#state.act === 'portrait') this.#view.next.disabled = !this.#portraitReady();
+    this.#letter.render(this.#state.act === 'letter' && this.#state.letter === 'open');
+  }
+
+  #portraitReady() {
+    return this.#portraitHold >= (this.#motion.matches ? .08 : 1.8);
   }
 
   #selectPhoto(delta: number) {
@@ -114,12 +131,19 @@ export class StoryDirector {
   #act(action: StoryAction) {
     if (this.#dialog.visible) return;
     if (action === 'next' && this.#state.act === 'heart' && !this.#motion.matches && this.#elapsed < 4.8) return;
+    if (action === 'next' && this.#state.act === 'portrait' && !this.#portraitReady()) return;
+    if (action === 'next' && this.#state.act === 'intro' && this.#state.phase === 'exiting' && !this.content.playback.autoAdvance) {
+      if (this.#elapsed >= (this.#motion.matches ? .15 : 2.3)) this.#act('arrive');
+      return;
+    }
     const next = storyTransition(this.#state, action, this.#lastAct);
     if (next === this.#state) return;
     if (action === 'next' && this.#state.act === 'intro') this.#audio.start();
+    if (this.#state.act === 'letter' && next.act !== 'letter') this.#audio.pauseVoice(true);
     if (action === 'replay') this.#audio.rewind();
     this.#state = next;
     this.#elapsed = 0;
+    this.#portraitHold = 0;
     this.#dirty = true;
     this.#updateView();
   }
@@ -132,11 +156,26 @@ export class StoryDirector {
     this.#request = 0;
     const dt = this.#previous ? Math.min((now - this.#previous) / 1000, .08) : 0;
     this.#previous = now;
+    this.#audio.update(dt);
     if (!this.#dialog.visible) this.#elapsed += dt;
     if (this.#state.act === 'intro' && this.#state.phase === 'exiting' && this.#elapsed >= (this.#motion.matches ? .15 : 2.3)) {
-      this.#act('arrive');
+      if (this.content.playback.autoAdvance) this.#act('arrive');
+      else {
+        this.#view.next.disabled = false;
+        this.#view.next.textContent = '走进回忆';
+      }
     }
     if (this.#state.act === 'heart' && this.#view.next.disabled && (this.#motion.matches || this.#elapsed >= 4.8)) this.#view.next.disabled = false;
+    if (this.#state.act === 'portrait') {
+      const portrait = this.#view.world.dataset.portrait;
+      if (portrait === 'revealed' || portrait === 'halo') this.#portraitHold += dt;
+      if (this.#view.next.disabled && this.#portraitReady()) this.#view.next.disabled = false;
+    }
+    if (this.#state.act === 'wish') {
+      if (this.#state.wish === 'extinguishing' && this.#elapsed >= (this.#motion.matches ? .3 : 1.35)) this.#act('blow-done');
+      else if (this.#state.wish === 'fireworks' && this.#elapsed >= (this.#motion.matches ? 1 : 5.3)) this.#act('fireworks-done');
+    }
+    if (this.#state.act === 'letter' && this.#state.letter === 'opening' && this.#elapsed >= (this.#motion.matches ? .4 : 2.4)) this.#act('open-done');
     if (this.#dirty || (!this.#motion.matches && !this.#dialog.visible)) {
       this.#renderer?.render({ state: this.#state, elapsed: this.#elapsed, dt: this.#dirty && this.#motion.matches ? 0 : dt, reduced: this.#motion.matches });
       this.#dirty = false;

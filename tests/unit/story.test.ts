@@ -47,3 +47,42 @@ test('music begins in the gesture, rejects cleanly and can be retried', async ()
   expect(play).toHaveBeenCalledTimes(2);
   expect(audio.state).toBe('paused');
 });
+
+test('wish and gift transitions are idempotent, skip preserves outcomes and replay resets', () => {
+  const wish = { ...initialStory, act: 'wish', phase: 'active' } as const;
+  const blowing = storyTransition(wish, 'next', 'letter');
+  expect(blowing.wish).toBe('extinguishing');
+  expect(storyTransition(blowing, 'next', 'letter')).toBe(blowing);
+  const sparks = storyTransition(blowing, 'blow-done', 'letter');
+  expect(sparks.wish).toBe('fireworks');
+  const done = storyTransition(sparks, 'skip', 'letter');
+  expect(done.wish).toBe('celebrated');
+  const gift = storyTransition(done, 'next', 'letter');
+  expect(gift.act).toBe('letter');
+  const opening = storyTransition(gift, 'next', 'letter');
+  expect(opening.letter).toBe('opening');
+  expect(storyTransition(opening, 'next', 'letter')).toBe(opening);
+  const open = storyTransition(opening, 'open-done', 'letter');
+  expect(open.letter).toBe('open');
+  expect(storyTransition(open, 'memories', 'letter')).toMatchObject({ act: 'memories', wish: 'celebrated', letter: 'open' });
+  expect(storyTransition(open, 'replay', 'letter')).toMatchObject({ act: 'intro', wish: 'lit', letter: 'sealed' });
+});
+
+test('voice ducks and restores music and cancels pending playback', async () => {
+  const create = () => ({ play: vi.fn().mockResolvedValue(undefined), pause: vi.fn(), currentTime: 1, addEventListener: vi.fn() }) as unknown as HTMLAudioElement;
+  const audio = new AudioManager({ ...defaultContent.audio, bgm: 'audio/music.mp3', voice: 'audio/voice.mp3' }, create);
+  audio.start();
+  audio.toggleVoice();
+  await Promise.resolve();
+  expect(audio.voiceState).toBe('playing');
+  audio.update(1);
+  expect(audio.bgm?.volume).toBeCloseTo(defaultContent.audio.bgmVolume * .24);
+  audio.pauseVoice(true);
+  audio.update(1);
+  expect(audio.voice?.currentTime).toBe(0);
+  expect(audio.bgm?.volume).toBeCloseTo(defaultContent.audio.bgmVolume);
+  audio.toggleVoice();
+  audio.toggleVoice();
+  await Promise.resolve();
+  expect(audio.voiceState).toBe('paused');
+});

@@ -4,6 +4,7 @@ import { heartOutline } from '../effects/heartShape';
 import type { ContentConfig } from '../config/ContentConfig';
 import type { AssetManager } from '../core/AssetManager';
 import { CanvasPortrait } from './CanvasPortrait';
+import { drawCanvasRitual } from './CanvasRitual';
 
 export class CanvasExperience implements SceneController {
   readonly kind: 'canvas' | 'static';
@@ -81,6 +82,7 @@ export class CanvasExperience implements SceneController {
     }
     ctx.globalAlpha = 1;
     this.#portrait?.render(ctx, cx, cy, w, h, Math.max(frame.dt, reduced ? 0 : 1 / 27), reduced);
+    if (state.act === 'wish' || state.act === 'letter') drawCanvasRitual(ctx, w, h, this.content.wish.candleCount, frame);
     if (state.act === 'memories' && this.photos.length) {
       const width = Math.min(w * .55, h * .42, 310), height = width * 1.24;
       ctx.fillStyle = '#f4d8d7';
