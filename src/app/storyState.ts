@@ -11,7 +11,7 @@ export interface StoryState {
   readonly letter: LetterState;
 }
 
-export type StoryAction = 'next' | 'skip' | 'back' | 'replay' | 'arrive' | 'blow-done' | 'fireworks-done' | 'open-done' | 'memories';
+export type StoryAction = 'next' | 'skip' | 'back' | 'replay' | 'arrive' | 'blow-done' | 'fireworks-done' | 'open-done' | 'memories' | 'photo-open' | 'photo-close';
 
 export const initialStory: StoryState = { act: 'intro', phase: 'idle', revision: 0, wish: 'lit', letter: 'sealed' };
 
@@ -19,6 +19,8 @@ export function storyTransition(state: StoryState, action: StoryAction, lastAct:
   const index = acts.indexOf(state.act);
   const move = (act: Act, phase: Phase = 'active'): StoryState => ({ ...state, act, phase, revision: state.revision + 1 });
   if (action === 'replay') return { ...initialStory, revision: state.revision + 1 };
+  if (state.act === 'memories' && action === 'photo-open' && state.phase === 'active') return move('memories', 'interacting');
+  if (state.act === 'memories' && action === 'photo-close' && state.phase === 'interacting') return move('memories');
   if (action === 'memories' && state.act === 'letter' && state.letter === 'open') return move('memories');
   if (state.act === 'wish') {
     if (state.wish === 'lit' && action === 'next') return { ...move('wish', 'interacting'), wish: 'extinguishing' };

@@ -20,6 +20,8 @@ export class CanvasExperience implements SceneController {
   #image?: HTMLImageElement | null;
   #disposed = false;
   #portrait?: CanvasPortrait;
+  #drag = 0;
+  #staticImage?: HTMLImageElement;
   readonly #heart;
 
   constructor(
@@ -37,6 +39,13 @@ export class CanvasExperience implements SceneController {
     }));
     this.kind = this.#ctx ? 'canvas' : 'static';
     if (this.#ctx) this.world.replaceChildren(this.#canvas);
+    else {
+      this.#staticImage = document.createElement('img');
+      this.#staticImage.className = 'static-portrait static-memory';
+      this.#staticImage.alt = '';
+      this.#staticImage.hidden = true;
+      this.world.append(this.#staticImage);
+    }
     this.resize();
   }
 
@@ -56,7 +65,10 @@ export class CanvasExperience implements SceneController {
     const w = this.#width, h = this.#height;
     const cx = w * .5, cy = h * (w > h && h <= 520 ? .31 : .37);
     if (this.#act !== state.act) {
+      const lastPhoto = this.#act === 'memories' ? this.photos[this.#index] : null;
+      if (lastPhoto) this.assets.release(lastPhoto.src);
       this.#act = state.act;
+      if (this.#staticImage) this.#staticImage.hidden = true;
       this.#portrait?.dispose();
       this.#portrait = undefined;
       if (this.#act === 'memories') this.select(this.#index);
@@ -125,15 +137,34 @@ export class CanvasExperience implements SceneController {
   }
 
   select(index: number) {
+    const previous = this.photos[this.#index]?.src;
+    if (previous && this.#index !== index) this.assets.release(previous);
     this.#index = index;
     this.#image = undefined;
+    if (this.#staticImage) this.#staticImage.hidden = true;
     const photo = this.photos[index];
     if (!photo) return;
     void this.assets.image(photo.src).then((image) => {
-      if (this.#index !== index || this.#disposed) return;
+      if (this.#index !== index || this.#act !== 'memories' || this.#disposed) return;
       this.#image = image;
+      if (this.#staticImage && image) {
+        this.#staticImage.src = image.src;
+        this.#staticImage.hidden = false;
+      }
       this.changed();
     });
+  }
+
+  hold(held: boolean) { if (!held) this.#drag = 0; }
+
+  drag(dx: number) {
+    if (this.#act !== 'memories' || this.photos.length < 2) return;
+    this.#drag += dx;
+    if (Math.abs(this.#drag) < 55) return;
+    const next = (this.#index - Math.sign(this.#drag) + this.photos.length) % this.photos.length;
+    this.#drag = 0;
+    this.select(next);
+    return next;
   }
 
   pick(x: number, y: number) {
@@ -146,6 +177,7 @@ export class CanvasExperience implements SceneController {
   dispose() {
     this.#disposed = true;
     this.#portrait?.dispose();
+    this.#staticImage?.remove();
     this.#canvas.remove();
   }
 }

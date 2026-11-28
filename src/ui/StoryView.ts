@@ -28,6 +28,7 @@ export class StoryView {
   readonly photoPrev = element<HTMLButtonElement>('photo-prev');
   readonly photoNext = element<HTMLButtonElement>('photo-next');
   readonly #panel = element('panel');
+  readonly #graphics = element('graphics-status');
   readonly #chapter = element('chapter');
   readonly #title = element('title');
   readonly #description = element('description');
@@ -81,4 +82,6 @@ export class StoryView {
     this.sound.textContent = labels[state];
     this.sound.setAttribute('aria-pressed', String(state === 'playing'));
   }
+
+  recovering(active: boolean) { this.#graphics.hidden = !active; }
 }

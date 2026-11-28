@@ -25,6 +25,13 @@ test('device quality waits for sustained slow frames and respects overrides', ()
   const locked = QualityManager.forDevice(true, 2048, 'high');
   for (let i = 0; i < 240; i++) locked.sample(.060);
   expect(locked.level).toBe('high');
+  const low = QualityManager.forDevice(true, 2048);
+  for (let i = 0; i < 119; i++) low.sample(.075);
+  low.resetSample();
+  low.sample(.075);
+  expect(low.exhausted).toBe(false);
+  for (let i = 0; i < 119; i++) low.sample(.075);
+  expect(low.exhausted).toBe(true);
 });
 
 test('music begins in the gesture, rejects cleanly and can be retried', async () => {

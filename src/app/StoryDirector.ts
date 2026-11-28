@@ -5,6 +5,7 @@ import { AudioManager } from '../core/AudioManager';
 import { AssetManager } from '../core/AssetManager';
 import { InputManager } from '../core/InputManager';
 import type { SceneController } from '../core/SceneController';
+import type { GraphicsEvent } from '../core/RenderEngine';
 import { CanvasExperience } from '../fallback/CanvasExperience';
 import { StoryView } from '../ui/StoryView';
 import { PhotoDialog } from '../ui/PhotoDialog';
@@ -29,6 +30,9 @@ export class StoryDirector {
   #generation = 0;
   #dirty = true;
   #portraitHold = 0;
+  #recoveryTimer = 0;
+  #recovering = false;
+  #recoveryAttempted = false;
 
   constructor(private readonly content: ContentConfig) {
     this.#audio = new AudioManager(content.audio);
@@ -42,6 +46,8 @@ export class StoryDirector {
       this.#photoIndex = index;
       this.#renderer?.hold?.(open);
       document.body.dataset.photoOpen = String(open);
+      this.#state = storyTransition(this.#state, open ? 'photo-open' : 'photo-close', this.#lastAct);
+      this.#updateView();
       this.#dirty = true;
     }, signal);
     this.#view.next.addEventListener('click', () => this.#act('next'), { signal });
@@ -56,7 +62,13 @@ export class StoryDirector {
     this.#view.photoNext.addEventListener('click', () => this.#selectPhoto(1), { signal });
     new InputManager(this.#view.world, {
       hold: (held) => this.#renderer?.hold?.(held),
-      drag: (dx, dy) => this.#renderer?.drag?.(dx, dy),
+      drag: (dx, dy) => {
+        const chosen = this.#renderer?.drag?.(dx, dy);
+        if (typeof chosen === 'number') {
+          this.#photoIndex = chosen;
+          this.#view.photoOpen.textContent = `查看照片 ${chosen + 1} / ${this.content.photos.length}`;
+        }
+      },
       tap: (x, y) => {
         const index = this.#renderer?.pick?.(x, y);
         if (typeof index === 'number' && this.#state.act === 'memories') this.#dialog.open(index);
@@ -68,10 +80,13 @@ export class StoryDirector {
       else this.dispose();
     }, { signal });
     window.addEventListener('pageshow', () => this.#visibility(document.hidden), { signal });
-    window.addEventListener('resize', () => { this.#renderer?.resize(); this.#dirty = true; }, { signal, passive: true });
+    window.addEventListener('resize', this.#resize, { signal, passive: true });
+    window.visualViewport?.addEventListener('resize', this.#resize, { signal, passive: true });
+    this.#motion.addEventListener?.('change', () => { this.#dirty = true; }, { signal });
     this.#view.renderSound(this.#audio.state);
     this.#letter.renderVoice(this.#audio.voiceState);
     this.#updateView();
+    this.#resize();
     this.#visibility(document.hidden);
     this.#schedule();
     void this.#mountWebGl();
@@ -84,15 +99,56 @@ export class StoryDirector {
     try {
       const { RenderEngine } = await import('../core/RenderEngine');
       if (generation !== this.#generation || this.#lifecycle.signal.aborted) return;
-      this.#setRenderer(new RenderEngine(this.#view.world, () => {
-        this.#setRenderer(new CanvasExperience(this.#view.world, this.content, this.#assets, () => { this.#dirty = true; }));
-      }, this.content, this.#assets, () => { this.#dirty = true; }, this.#qualityOverride()));
+      this.#setRenderer(new RenderEngine(this.#view.world, this.#graphics, this.content, this.#assets, () => { this.#dirty = true; }, this.#qualityOverride()));
     } catch {
       if (generation === this.#generation && !this.#lifecycle.signal.aborted) {
-        this.#setRenderer(new CanvasExperience(this.#view.world, this.content, this.#assets, () => { this.#dirty = true; }));
+        this.#fallback();
       }
     }
   }
+
+  #resize = () => {
+    document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);
+    if (!this.#recovering) this.#renderer?.resize();
+    this.#dirty = true;
+  };
+
+  #fallback() {
+    this.#finishRecovery();
+    this.#setRenderer(new CanvasExperience(this.#view.world, this.content, this.#assets, () => { this.#dirty = true; }));
+  }
+
+  #finishRecovery() {
+    window.clearTimeout(this.#recoveryTimer);
+    this.#recovering = false;
+    this.#view.recovering(false);
+    this.#previous = 0;
+    this.#dirty = true;
+    this.#schedule();
+  }
+
+  #graphics = (event: GraphicsEvent) => {
+    if (this.#renderer?.kind !== 'webgl') return;
+    if (event === 'restored') {
+      if (!this.#recovering) return;
+      this.#finishRecovery();
+      this.#view.world.dataset.renderer = 'webgl';
+      this.#renderer.resize();
+      return;
+    }
+    if (event === 'unstable' || this.#recoveryAttempted) {
+      this.#fallback();
+      return;
+    }
+    this.#recoveryAttempted = true;
+    this.#recovering = true;
+    this.#renderer.suspend?.();
+    this.#view.world.dataset.renderer = 'recovering';
+    this.#view.recovering(true);
+    cancelAnimationFrame(this.#request);
+    this.#request = 0;
+    this.#recoveryTimer = window.setTimeout(() => this.#fallback(), 3000);
+  };
 
   #qualityOverride() {
     if (!import.meta.env.DEV && import.meta.env.VITE_E2E !== '1') return undefined;
@@ -104,7 +160,13 @@ export class StoryDirector {
     this.#renderer?.dispose();
     this.#renderer = renderer;
     this.#view.world.dataset.renderer = renderer.kind;
-    if (renderer.kind !== 'webgl') delete this.#view.world.dataset.quality;
+    if (renderer.kind !== 'webgl') {
+      delete this.#view.world.dataset.quality;
+      delete this.#view.world.dataset.renderStats;
+      delete this.#view.world.dataset.ritual;
+      delete this.#view.world.dataset.portrait;
+    }
+    if (this.#state.act === 'memories') renderer.select?.(this.#photoIndex);
     renderer.render({ state: this.#state, elapsed: this.#elapsed, dt: 0, reduced: this.#motion.matches });
   }
 
@@ -149,7 +211,7 @@ export class StoryDirector {
   }
 
   #schedule() {
-    if (!this.#request && !this.#suspended) this.#request = requestAnimationFrame(this.#tick);
+    if (!this.#request && !this.#suspended && !this.#recovering) this.#request = requestAnimationFrame(this.#tick);
   }
 
   #tick = (now: number) => {
@@ -177,7 +239,12 @@ export class StoryDirector {
     }
     if (this.#state.act === 'letter' && this.#state.letter === 'opening' && this.#elapsed >= (this.#motion.matches ? .4 : 2.4)) this.#act('open-done');
     if (this.#dirty || (!this.#motion.matches && !this.#dialog.visible)) {
-      this.#renderer?.render({ state: this.#state, elapsed: this.#elapsed, dt: this.#dirty && this.#motion.matches ? 0 : dt, reduced: this.#motion.matches });
+      try {
+        this.#renderer?.render({ state: this.#state, elapsed: this.#elapsed, dt: this.#dirty && this.#motion.matches ? 0 : dt, reduced: this.#motion.matches });
+      } catch (error) {
+        if (this.#renderer?.kind !== 'webgl') throw error;
+        this.#fallback();
+      }
       this.#dirty = false;
     }
     this.#schedule();
@@ -190,6 +257,7 @@ export class StoryDirector {
       cancelAnimationFrame(this.#request);
       this.#request = 0;
       this.#previous = 0;
+      this.#renderer?.suspend?.();
     } else {
       this.#schedule();
     }
@@ -197,6 +265,7 @@ export class StoryDirector {
 
   dispose() {
     this.#dialog.close();
+    window.clearTimeout(this.#recoveryTimer);
     this.#lifecycle.abort();
     this.#visibility(true);
     this.#renderer?.dispose();

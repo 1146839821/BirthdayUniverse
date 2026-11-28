@@ -7,7 +7,7 @@
 | P2 相册与爱心 | PASS |
 | P3 肖像 | PASS |
 | P4 许愿与情书 | PASS |
-| P5 兼容与性能 | 待验证 |
+| P5 兼容与性能 | PASS |
 | P6 私有构建与 Nginx | 待验证 |
 | P7 交付回归 | 待验证 |
 
@@ -53,3 +53,11 @@
 - 验证了蜡烛亮灭、烟花开启、开盒前后状态和防重复触发，信件末尾可达，无音频仍可完成，重播后灯芯和盒盖恢复。页面资源请求均为同源。
 - 首次完整回归发现 Three.js 首次物理材质渲染会上传一张共享 DFG 查找表。核对已锁版本的 `WebGLRenderer.js` 及 `DFGLUTData.js` 后将其计入常驻基线，复跑以精确几何数与纹理数校验。跨三次重播的趋势在 P5 再验。
 - 截图 `artifacts/screenshots/{desktop,mobile}-{wish,fireworks,letter,letter-end}.png`。P5 验证故障恢复、响应式与性能。
+
+## P5 兼容与性能
+
+- 增加旧触控事件、动态高度、静态 HTML/CSS 兜底和 Canvas 相册滑动。在 WebGL 上下文丢失时暂停剧情并等待一次恢复，超时、再次丢失或低档持续低帧时切换 Canvas。共享剧情状态贯穿恢复过程。
+- Chromium 故障回归 5 项通过。覆盖 844×390 无 WebGL、360×640 无 WebGL 或 Canvas、离线缺图、音频拒绝、模拟后台返回、长信签名可见。真实 `WEBGL_lose_context` 注入恢复一次，第二次丢失降级后可打开情书。桌面三次重播均稳定在 4 几何 / 2 纹理，以及 1 个活动 RAF 请求。
+- `PW_WEBKIT=1 PW_CHANNEL=chrome npm run test:e2e -- --project=webkit --grep 'complete fallback'` 通过。WebKit 27.2 运行了离线 Canvas 回退。首次加入该项目时浏览器 channel 配置冲突，改成按项目设置后通过。
+- `PW_CHANNEL=chrome PW_RECORD=1 npm run test:perf` 2/2 通过。M1 Max 上 Chrome 158.0.8127.89，冷缓存 10 Mbps / 100 ms，1440×900 和 390×844。点击就绪 2735 / 2754 ms，初始子资源实测各 193044 字节。六幕各采样 10 秒，表见 `artifacts/performance/{desktop,mobile}.json`，原始录屏位于同目录 `playwright/`。
+- 常态帧中位 16.7 ms、P95 16.8 ms，移动视口使用中画质与 1.5 DPR。初始编译长任务最高桌面 959 ms、移动 981 ms，肖像首次采样与编译峰值约 420 ms。以上为本地浏览器结果，微信真机、低电量和目标网络待所有者验证。

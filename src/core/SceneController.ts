@@ -12,8 +12,9 @@ export interface SceneController {
   render(frame: SceneFrame): void;
   resize(): void;
   dispose(): void;
-  drag?(dx: number, dy: number): void;
+  drag?(dx: number, dy: number): number | void;
   hold?(held: boolean): void;
   pick?(x: number, y: number): number | undefined;
   select?(index: number): void;
+  suspend?(): void;
 }

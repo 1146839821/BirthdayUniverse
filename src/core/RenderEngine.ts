@@ -11,6 +11,8 @@ import { PortraitScene } from '../scenes/PortraitScene';
 import { RitualScene } from '../scenes/RitualScene';
 
 const flightEase = gsap.parseEase('power2.inOut');
+gsap.ticker.sleep();
+export type GraphicsEvent = 'lost' | 'restored' | 'unstable';
 
 export class RenderEngine implements SceneController {
   readonly kind = 'webgl';
@@ -34,12 +36,13 @@ export class RenderEngine implements SceneController {
   #lastAct = 'intro';
   #onLost = (event: Event) => {
     event.preventDefault();
-    this.unavailable();
+    this.graphics('lost');
   };
+  #onRestored = () => this.graphics('restored');
 
   constructor(
     private readonly world: HTMLElement,
-    private readonly unavailable: () => void,
+    private readonly graphics: (event: GraphicsEvent) => void,
     private readonly content: ContentConfig,
     private readonly assets: AssetManager,
     private readonly changed: () => void,
@@ -52,6 +55,7 @@ export class RenderEngine implements SceneController {
     this.#space = createSpace();
     this.#scene.add(this.#space.backdrop, this.#space.stars, this.#space.origin);
     this.#canvas.addEventListener('webglcontextlost', this.#onLost);
+    this.#canvas.addEventListener('webglcontextrestored', this.#onRestored);
     this.world.replaceChildren(this.#canvas);
     this.world.dataset.quality = this.#quality.level;
     this.resize();
@@ -89,6 +93,10 @@ export class RenderEngine implements SceneController {
     if (!reduced && this.#quality.sample(dt)) {
       this.world.dataset.quality = this.#quality.level;
       this.resize();
+    }
+    if (this.#quality.exhausted) {
+      this.graphics('unstable');
+      return;
     }
     this.#time += reduced ? 0 : dt;
     const departing = state.act === 'intro' && state.phase === 'exiting' && !reduced;
@@ -157,6 +165,8 @@ export class RenderEngine implements SceneController {
       this.world.dataset.frames = this.#memories?.counts ?? '';
       this.world.dataset.portraitEvidence = JSON.stringify(this.#portrait?.summary ?? null);
       this.world.dataset.ritual = JSON.stringify(this.#ritual?.summary ?? null);
+      const { calls, triangles, points } = this.#renderer.info.render;
+      this.world.dataset.renderStats = JSON.stringify({ calls, triangles, points, dpr: this.#dpr });
     }
   }
 
@@ -164,9 +174,11 @@ export class RenderEngine implements SceneController {
   drag(dx: number, dy: number) { this.#memories?.drag(dx, dy); }
   pick(x: number, y: number) { return this.#memories?.pick(this.#camera, this.#canvas.getBoundingClientRect(), x, y); }
   select(index: number) { this.#memories?.select(index); }
+  suspend() { this.#quality.resetSample(); }
 
   dispose() {
     this.#canvas.removeEventListener('webglcontextlost', this.#onLost);
+    this.#canvas.removeEventListener('webglcontextrestored', this.#onRestored);
     const { backdrop, stars, galaxy, beacon, texture } = this.#space;
     for (const object of [backdrop, stars, galaxy, beacon]) {
       object.geometry.dispose();

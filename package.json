@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
+    "test:perf": "PW_PERF=1 playwright test performance.spec.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

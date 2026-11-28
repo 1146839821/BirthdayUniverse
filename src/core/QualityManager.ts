@@ -10,6 +10,7 @@ export class QualityManager {
   #slow = 0;
   #samples = 0;
   #cooldown = 0;
+  #exhausted = false;
 
   constructor(public level: Quality, private readonly locked = false) {}
 
@@ -18,20 +19,32 @@ export class QualityManager {
   }
 
   sample(seconds: number): boolean {
-    if (this.locked || seconds <= 0 || this.level === 'low') return false;
+    if (this.locked || seconds <= 0 || this.#exhausted) return false;
     if (this.#cooldown > 0) {
       this.#cooldown -= seconds;
       return false;
     }
     this.#samples++;
-    this.#slow += Number(seconds > (this.level === 'high' ? 1 / 35 : 1 / 24));
+    const limit = this.level === 'high' ? 1 / 35 : this.level === 'medium' ? 1 / 24 : 1 / 16;
+    this.#slow += Number(seconds > limit);
     if (this.#samples < 120) return false;
     const downgrade = this.#slow >= 76;
     this.#samples = 0;
     this.#slow = 0;
     if (!downgrade) return false;
+    if (this.level === 'low') {
+      this.#exhausted = true;
+      return false;
+    }
     this.level = this.level === 'high' ? 'medium' : 'low';
     this.#cooldown = 5;
     return true;
+  }
+
+  get exhausted() { return this.#exhausted; }
+
+  resetSample() {
+    this.#slow = 0;
+    this.#samples = 0;
   }
 }

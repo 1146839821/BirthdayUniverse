@@ -2,12 +2,33 @@ import { expect, test } from '@playwright/test';
 import { goToWish } from './story-journey';
 
 test('six acts, candles and fireworks, gift opening, letter and replay', async ({ page }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   const foreign: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('request', (request) => { if (new URL(request.url()).origin !== 'http://127.0.0.1:4173') foreign.push(request.url()); });
+  await page.addInitScript(() => {
+    const active = new Set<number>();
+    const note = () => { if (document.documentElement) document.documentElement.dataset.rafRequests = String(active.size); };
+    const request = window.requestAnimationFrame;
+    const cancel = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback) => {
+      const id = request((time) => {
+        active.delete(id);
+        note();
+        callback(time);
+      });
+      active.add(id);
+      note();
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => {
+      active.delete(id);
+      note();
+      cancel(id);
+    };
+  });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const world = page.locator('#world');
@@ -51,6 +72,18 @@ test('six acts, candles and fireworks, gift opening, letter and replay', async (
   await expect(page.locator('body')).toHaveAttribute('data-letter', 'sealed');
   // Three uploads one sampler for its shared PBR DFG lookup table on the first cake frame.
   await expect(world).toHaveAttribute('data-resources', `${geometryBaseline}/${textureBaseline + 1}`);
+  if (info.project.name === 'desktop') {
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await goToWish(page);
+      await expect(world).toHaveAttribute('data-ritual', /"flame":1/);
+      await page.getByRole('button', { name: '许愿并吹灭蜡烛' }).click();
+      await page.getByRole('button', { name: '还有一份礼物' }).click();
+      await page.getByRole('button', { name: '打开你的礼物' }).click();
+      await letter.getByRole('button', { name: '再看一次' }).click();
+      await expect(world).toHaveAttribute('data-resources', `${geometryBaseline}/${textureBaseline + 1}`);
+      await expect(page.locator('html')).toHaveAttribute('data-raf-requests', '1');
+    }
+  }
   expect(errors).toEqual([]);
   expect(foreign).toEqual([]);
 });
