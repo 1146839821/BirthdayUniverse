@@ -1,0 +1,66 @@
+import { acts } from '../app/storyState';
+import type { Act, StoryState } from '../app/storyState';
+import type { AudioState } from '../core/AudioManager';
+
+const chapters: Record<Act, { label: string; title: string; description: string; next: string }> = {
+  intro: { label: '来自远方的一封信', title: '有一份特别的礼物，正在穿越星海。', description: '今天，有一个很特别的人过生日。虽然我现在不能陪在她身边，但我准备了一份特别的惊喜。', next: '开启惊喜' },
+  memories: { label: '属于我们的回忆宇宙', title: '每一颗星，都是关于你', description: '那些平凡却珍贵的瞬间，组成了只属于我们的宇宙。', next: '继续前行' },
+  heart: { label: '万千回忆，汇聚成爱', title: '我的世界，因你而完整', description: '即使此刻相隔很远，我的心也一直在你身边。', next: '收下我的心意' },
+  portrait: { label: '全世界最特别的你', title: '今天，所有的星光都属于你。', description: '', next: '为你点亮生日星光' },
+  wish: { label: '生日许愿仪式', title: '许一个生日愿望吧', description: '愿你永远开心，永远被爱。', next: '许愿并吹灭蜡烛' },
+  letter: { label: '迟到两三天的拥抱', title: '还有一份，只写给你的礼物', description: '', next: '打开你的礼物' },
+};
+
+export function element<T extends HTMLElement = HTMLElement>(id: string): T {
+  const entry = document.getElementById(id);
+  if (!entry) throw new Error(`Missing element: ${id}`);
+  return entry as T;
+}
+
+export class StoryView {
+  readonly world = element('world');
+  readonly next = element<HTMLButtonElement>('next');
+  readonly back = element<HTMLButtonElement>('back');
+  readonly skip = element<HTMLButtonElement>('skip');
+  readonly sound = element<HTMLButtonElement>('sound');
+  readonly #chapter = element('chapter');
+  readonly #title = element('title');
+  readonly #description = element('description');
+  readonly #progress = element('progress');
+  readonly #ticks = acts.map(() => {
+    const mark = document.createElement('span');
+    mark.setAttribute('aria-hidden', 'true');
+    this.#progress.append(mark);
+    return mark;
+  });
+  #lastAct?: Act;
+
+  render(state: StoryState, lastAct: Act, allowSkip: boolean) {
+    const content = chapters[state.act];
+    const index = acts.indexOf(state.act);
+    document.body.dataset.act = state.act;
+    document.body.dataset.phase = state.phase;
+    this.#progress.setAttribute('aria-label', `第 ${index + 1} 幕，共 ${acts.length} 幕`);
+    for (const [i, tick] of this.#ticks.entries()) tick.dataset.reached = String(i <= index);
+    const departing = state.phase === 'exiting';
+    this.#chapter.textContent = content.label;
+    this.#title.textContent = content.title;
+    this.#description.textContent = content.description;
+    this.next.textContent = departing ? '正在穿越星海' : content.next;
+    this.next.hidden = state.act === lastAct;
+    this.next.disabled = departing;
+    this.back.hidden = state.act === 'intro' && !departing;
+    this.skip.hidden = !allowSkip || !departing;
+    if (this.#lastAct && this.#lastAct !== state.act) this.#title.focus({ preventScroll: true });
+    this.#lastAct = state.act;
+  }
+
+  renderSound(state: AudioState) {
+    const labels: Record<AudioState, string> = {
+      unavailable: '', paused: '开启音乐', pending: '取消播放', playing: '暂停音乐', blocked: '重试音乐',
+    };
+    this.sound.hidden = state === 'unavailable';
+    this.sound.textContent = labels[state];
+    this.sound.setAttribute('aria-pressed', String(state === 'playing'));
+  }
+}

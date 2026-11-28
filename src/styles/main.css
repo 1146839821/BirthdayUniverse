@@ -21,6 +21,14 @@ body {
   background: radial-gradient(ellipse at 21% 63%, #271126, transparent 58%), radial-gradient(ellipse at 81% 15%, #1c1940, transparent 53%), var(--space);
 }
 #world, #world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#world canvas { pointer-events: none; }
+#world::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 41%, transparent 32%, #06041164);
+}
 .top {
   position: absolute;
   z-index: 2;
@@ -33,6 +41,9 @@ body {
 }
 .wordmark { font-family: "Songti SC", SimSun, serif; font-size: 14px; }
 #sound { justify-self: end; font-size: 12px; }
+#progress { display: flex; gap: 5px; }
+#progress span { width: 13px; height: 2px; border-radius: 2px; background: #fff0f643; }
+#progress span[data-reached="true"] { background: #f8c4dd; box-shadow: 0 0 9px #f8a3c788; }
 .story {
   position: absolute;
   inset: auto 0 0;
@@ -43,6 +54,7 @@ body {
 }
 .chapter { color: var(--rose); font: 14px/1.5 "Songti SC", SimSun, serif; margin: 0 0 10px; }
 h1 { font: 400 28px/1.28 "Songti SC", SimSun, Georgia, serif; text-wrap: balance; margin: 0 auto 12px; max-width: 920px; }
+h1:focus { outline: none; }
 #description { color: var(--muted); font-size: 14px; max-width: 540px; margin: 0 auto 22px; text-wrap: pretty; }
 .actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
 button {

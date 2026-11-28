@@ -1,0 +1,37 @@
+export type Quality = 'high' | 'medium' | 'low';
+
+export const qualitySettings = {
+  high: { dpr: 2, stars: 3300, particles: 52_000 },
+  medium: { dpr: 1.5, stars: 1500, particles: 12_000 },
+  low: { dpr: 1, stars: 620, particles: 3_800 },
+} as const;
+
+export class QualityManager {
+  #slow = 0;
+  #samples = 0;
+  #cooldown = 0;
+
+  constructor(public level: Quality, private readonly locked = false) {}
+
+  static forDevice(coarse: boolean, maxTextureSize: number, override?: Quality): QualityManager {
+    return new QualityManager(override ?? (maxTextureSize < 4096 ? 'low' : coarse ? 'medium' : 'high'), !!override);
+  }
+
+  sample(seconds: number): boolean {
+    if (this.locked || seconds <= 0 || this.level === 'low') return false;
+    if (this.#cooldown > 0) {
+      this.#cooldown -= seconds;
+      return false;
+    }
+    this.#samples++;
+    this.#slow += Number(seconds > (this.level === 'high' ? 1 / 35 : 1 / 24));
+    if (this.#samples < 120) return false;
+    const downgrade = this.#slow >= 76;
+    this.#samples = 0;
+    this.#slow = 0;
+    if (!downgrade) return false;
+    this.level = this.level === 'high' ? 'medium' : 'low';
+    this.#cooldown = 5;
+    return true;
+  }
+}

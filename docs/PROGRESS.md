@@ -3,7 +3,7 @@
 | 阶段 | 当前门禁状态 |
 |---|---|
 | P0 工程基线 | PASS |
-| P1 星海与交互骨架 | 待验证 |
+| P1 星海与交互骨架 | PASS |
 | P2 相册与爱心 | 待验证 |
 | P3 肖像 | 待验证 |
 | P4 许愿与情书 | 待验证 |
@@ -20,3 +20,11 @@
 - 构建输出 gzip 为 HTML 0.88 kB、CSS 1.20 kB、JS 1.92 kB。该数据仅衡量初始工程基线。
 - 四个参考项目固定版本、关键源码和 MIT 许可证记录在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 当前覆盖环境为 macOS Chrome。微信真机、真实私人素材、正式域名等待所有者验收。进入 P1，让开场可互动并验证 WebGL2 与回退。
+
+## P1 星海与交互骨架
+
+- 建立单 WebGL2 渲染器和剧情帧循环，渲染程序化星云、三维星场、螺旋星盘、玫瑰金主星和穿越镜头。单独的 Canvas 分支保留开场与状态。音频响应用户发起、播放拒绝和前后台切换。
+- `npm run typecheck`、`npm run lint`、`npm run build` 均退出 0。`npm run test:unit` 15/15 通过。`PW_CHANNEL=chrome npm run test:e2e` 4/4 通过，覆盖桌面和移动尺寸 WebGL2 主星像素、开始、跳过、返回，以及 WebGL2 禁用与音频拒绝。
+- `artifacts/screenshots/{desktop,mobile}-intro.png` 分别为 1440×900 和 780×1688 像素。自动化开启减少动态模式并控制时间，以检查点击后短暂的离场状态。首次运行的无头并发测试超时，串行复跑通过。
+- Vite 生产输出 gzip 合计约 170 kB（HTML/CSS/JS，含延迟加载的 160.66 kB WebGL 代码块）。Vite 报告该块未压缩尺寸 605.32 kB。微信实际可点击时间、普通动态帧时与上下文重建留待 P5。
+- P2 将转入真实 3D 相册，加入照片详情并复用照片对象构成爱心。

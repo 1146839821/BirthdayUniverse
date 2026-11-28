@@ -10,3 +10,5 @@
 | [Birthday Bloom `660f59d`](https://github.com/naborajs/birthday-bloom/tree/660f59d3b5c49c134fd16b9be0ee101ca73e5e6c) | `LICENSE`、`README.md`、`package.json`、`src/components/birthday/Cake3D.tsx`、`FinalSurprise.tsx` | MIT，NABORAJ SARKAR。研究蛋糕饰件、蜡烛状态与结尾揭示的分段组织。上游使用 React、R3F、Drei 等，本站使用原生 DOM 和 Three.js。 |
 
 工具链直接依赖和精确版本见 `package.json` 与 `package-lock.json`。npm 包自带许可证头和许可证文件。
+
+运行时采用 [Three.js 0.187.0](https://github.com/mrdoob/three.js/tree/r187)（MIT，three.js authors）和 [GSAP 3.15.1](https://gsap.com/standard-license/)（GreenSock Standard License，用于本项目动画缓动）。依赖经 Vite 打包，本地加载。

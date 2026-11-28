@@ -1,5 +1,9 @@
 import './styles/main.css';
-import { defaultContent } from './config/ContentConfig';
+import { StoryDirector } from './app/StoryDirector';
+import { loadContent } from './core/AssetManager';
 
-document.title = defaultContent.siteTitle;
-document.documentElement.dataset.ready = 'true';
+void loadContent().then((content) => {
+  document.title = content.siteTitle;
+  new StoryDirector(content);
+  document.documentElement.dataset.ready = 'true';
+});
