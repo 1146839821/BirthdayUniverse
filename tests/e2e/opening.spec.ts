@@ -12,7 +12,7 @@ test('production cover loads without errors or horizontal overflow', async ({ pa
   await expect(page.getByRole('heading', { name: '有一份特别的礼物，正在穿越星海。' })).toBeVisible();
   const start = page.getByRole('button', { name: '开启惊喜' });
   await expect(start).toBeInViewport();
-  expect((await page.request.get('/demo/star.svg')).headers()['content-type']).toContain('image/svg+xml');
+  expect((await page.request.get('/favicon.svg')).headers()['content-type']).toContain('image/svg+xml');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   const screenshot = await page.screenshot({ path: `artifacts/screenshots/${info.project.name}-intro.png` });
   const pixels = await page.evaluate(async (data) => {

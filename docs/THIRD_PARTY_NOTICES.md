@@ -16,3 +16,5 @@
 `public/demo/photos/` 为本项目生成的星景演示图。`node scripts/generate-demo.mjs` 使用本地 FFmpeg 编码，开发环境和生产站点直接读取已生成的 JPEG。
 
 演示肖像 `portrait*.jpg` 为基于演示星景和独立绘制剪影的虚构人物位图，通过 `node scripts/generate-portrait-demo.mjs` 在本地浏览器生成。
+
+私有素材构建使用 [Sharp 0.35.5](https://github.com/lovell/sharp)（Apache-2.0）和可选系统 FFmpeg。两者在开发机运行。生产包将 `three` 的 MIT 许可文本导出为 `THREE-LICENSE.txt`。

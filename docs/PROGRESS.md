@@ -8,7 +8,7 @@
 | P3 肖像 | PASS |
 | P4 许愿与情书 | PASS |
 | P5 兼容与性能 | PASS |
-| P6 私有构建与 Nginx | 待验证 |
+| P6 私有构建与 Nginx | PASS |
 | P7 交付回归 | 待验证 |
 
 ## P0 工程基线
@@ -61,3 +61,11 @@
 - `PW_WEBKIT=1 PW_CHANNEL=chrome npm run test:e2e -- --project=webkit --grep 'complete fallback'` 通过。WebKit 27.2 运行了离线 Canvas 回退。首次加入该项目时浏览器 channel 配置冲突，改成按项目设置后通过。
 - `PW_CHANNEL=chrome PW_RECORD=1 npm run test:perf` 2/2 通过。M1 Max 上 Chrome 158.0.8127.89，冷缓存 10 Mbps / 100 ms，1440×900 和 390×844。点击就绪 2735 / 2754 ms，初始子资源实测各 193044 字节。六幕各采样 10 秒，表见 `artifacts/performance/{desktop,mobile}.json`，原始录屏位于同目录 `playwright/`。
 - 常态帧中位 16.7 ms、P95 16.8 ms，移动视口使用中画质与 1.5 DPR。初始编译长任务最高桌面 959 ms、移动 981 ms，肖像首次采样与编译峰值约 420 ms。以上为本地浏览器结果，微信真机、低电量和目标网络待所有者验证。
+
+## P6 私有构建与 Nginx
+
+- 新增私有校验、回环预览和独立构建，按配置复制优化素材。Sharp 检查图片、修正 EXIF 方向、移除元数据、生成最大 800 / 1600 px 图像。音轨按需用 FFmpeg 只导出首个校验过的音频流。构建产物带 SHA-256 清单及发布模式标记。
+- 提供根路径和子路径 Nginx 示例与独立 MIME 表。发布脚本默认 dry run，验证目录标记、版本号及资源校验和。在独立新版本内准备，之后原子切换。提供只读核验和回滚。
+- 使用工作区隔离编译的 Nginx 1.28.2，运行 `NGINX_BIN="$PWD/artifacts/nginx-local/nginx-1.28.2/objs/nginx" PW_CHANNEL=chrome npm run test:deploy`，7 项均通过，证据为 `artifacts/deployment/report.json`。
+- 验证私有主图缺失失败、合成私有预览、输出隔离、EXIF 清除和方向修正、dry run、版本冲突拒绝及回滚。`nginx -t` 及 HTTP 实测涵盖重定向目标、权限、404、gzip、缓存和安全头、MP3/M4A Range 与 MIME。Chrome 完成 `/` 与受保护 `/birthday/` 的六幕。
+- 调整了 macOS BSD sed/awk 兼容及 Nginx MIME 表内的 M4A 重复映射。本地验证采用回环地址和合成素材，TLS 证书链、真实 SSH 目标、真实公开域名与微信待所有者确认。

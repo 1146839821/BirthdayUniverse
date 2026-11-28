@@ -1,0 +1,27 @@
+# Include inside the existing HTTPS server {}.
+# /var/www/birthday-mount/birthday -> /var/www/birthday/current
+location = /birthday { return 308 /birthday/$is_args$args; }
+
+location ^~ /birthday/ {
+    root /var/www/birthday-mount;
+    index index.html;
+    include /etc/nginx/snippets/birthday-mime.conf;
+    default_type application/octet-stream;
+    charset utf-8;
+    autoindex off;
+    gzip on;
+    gzip_vary on;
+    gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
+    access_log off;
+
+    # For private access, uncomment both lines before installing any private release.
+    # auth_basic "Birthday";
+    # auth_basic_user_file /etc/nginx/auth/birthday.htpasswd;
+
+    if ($uri ~ "(^|/)(\.[^/]*|SHA256SUMS|birthday-release\.json)$|/(?:\.|[^/]+\.(?:bak|old|swp|orig|key|pem)(?:$|/))") { return 404; }
+    add_header Cache-Control "private, no-store" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    try_files $uri $uri/ =404;
+}

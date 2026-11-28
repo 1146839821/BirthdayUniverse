@@ -8,12 +8,16 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:private": "node scripts/private-content.mjs dev",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:perf": "PW_PERF=1 playwright test performance.spec.ts",
     "build": "tsc --noEmit && vite build",
+    "build:private": "npm run typecheck && node scripts/private-content.mjs build",
+    "validate:private": "node scripts/private-content.mjs validate",
+    "test:deploy": "node scripts/verify-deployment.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {
@@ -21,6 +25,7 @@
     "@types/node": "24.10.0",
     "@types/three": "0.187.0",
     "eslint": "10.16.0",
+    "sharp": "0.35.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.4.0",
