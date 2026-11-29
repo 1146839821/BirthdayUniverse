@@ -7,6 +7,45 @@ export interface ResolvedPortrait {
   isPrimary: boolean;
 }
 
+const frameStars = [
+  ['-12px', '12%', '3px', ''], ['-23px', '24%', '9px', 'cross'],
+  ['-10px', '36%', '2px', ''], ['-18px', '50%', '4px', ''],
+  ['-14px', '71%', '15px', 'cross twinkle'], ['-24px', '78%', '2px', ''],
+  ['-8px', '88%', '3px', ''], ['calc(100% + 13px)', '9%', '12px', 'cross twinkle'],
+  ['calc(100% + 23px)', '18%', '2px', ''], ['calc(100% + 9px)', '27%', '4px', ''],
+  ['calc(100% + 20px)', '45%', '9px', 'cross'], ['calc(100% + 14px)', '57%', '2px', ''],
+  ['calc(100% + 22px)', '75%', '3px', ''], ['calc(100% + 9px)', '89%', '6px', 'cross'],
+  ['9%', 'calc(100% + 9px)', '3px', ''], ['23%', 'calc(100% + 16px)', '7px', 'cross'],
+  ['37%', 'calc(100% + 22px)', '2px', ''], ['51%', 'calc(100% + 24px)', '13px', 'cross twinkle'],
+  ['66%', 'calc(100% + 20px)', '3px', ''], ['78%', 'calc(100% + 16px)', '9px', 'cross'],
+  ['91%', 'calc(100% + 8px)', '2px', ''],
+] as const;
+
+export function mountPortraitPhoto(world: HTMLElement, { image, photo }: ResolvedPortrait) {
+  const frame = document.createElement('figure');
+  frame.className = 'portrait-photo';
+  const photoImage = document.createElement('img');
+  photoImage.src = image.src;
+  photoImage.alt = photo.alt;
+  photoImage.width = image.naturalWidth;
+  photoImage.height = image.naturalHeight;
+  const starlight = document.createElement('span');
+  starlight.className = 'frame-starlight';
+  starlight.setAttribute('aria-hidden', 'true');
+  for (const [index, [x, y, size, style]] of frameStars.entries()) {
+    const star = document.createElement('span');
+    star.className = `frame-star ${style}`;
+    star.style.setProperty('--x', x);
+    star.style.setProperty('--y', y);
+    star.style.setProperty('--size', size);
+    starlight.append(star);
+    if (style.includes('twinkle')) star.style.setProperty('--delay', `${-(index % 5) * 1.15}s`);
+  }
+  frame.append(photoImage, starlight);
+  world.append(frame);
+  return frame;
+}
+
 export async function resolvePortrait(photos: Photo[], heroId: string | null, assets: AssetManager, signal: AbortSignal, deadline = 8500): Promise<ResolvedPortrait | null> {
   const primary = photos.find((photo) => photo.id === heroId);
   let active = true;

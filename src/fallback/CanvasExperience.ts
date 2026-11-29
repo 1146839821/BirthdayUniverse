@@ -45,6 +45,7 @@ export class CanvasExperience implements SceneController {
       this.#staticImage.alt = '';
       this.#staticImage.hidden = true;
       this.world.append(this.#staticImage);
+      if (this.content.wish.numberCandle !== null) this.world.dataset.numberCandle = String(this.content.wish.numberCandle);
     }
     this.resize();
   }
@@ -94,7 +95,7 @@ export class CanvasExperience implements SceneController {
     }
     ctx.globalAlpha = 1;
     this.#portrait?.render(ctx, cx, cy, w, h, Math.max(frame.dt, reduced ? 0 : 1 / 27), reduced);
-    if (state.act === 'wish' || state.act === 'letter') drawCanvasRitual(ctx, w, h, this.content.wish.candleCount, frame);
+    if (state.act === 'wish' || state.act === 'letter') drawCanvasRitual(ctx, w, h, this.content.wish, frame);
     if (state.act === 'memories' && this.photos.length) {
       const width = Math.min(w * .55, h * .42, 310), height = width * 1.24;
       ctx.fillStyle = '#f4d8d7';

@@ -17,4 +17,15 @@
 
 演示肖像 `portrait*.jpg` 为基于演示星景和独立绘制剪影的虚构人物位图，通过 `node scripts/generate-portrait-demo.mjs` 在本地浏览器生成。
 
+许愿幕背景 `src/assets/wish-sky.webp` 基于所有者提供的场景参考图，用内置 ImageGen 移除中央蛋糕与烛光，再在本地转为 WebP。环形行星、时钟、气球、装饰礼物和云海沿用参考图的构图。画面中央的蛋糕、草莓、奶油花与可吹灭蜡烛均由 Three.js 在浏览器渲染。
+
+远景 WebP 的左右边缘与底部在本地做透明度羽化。前景 `src/assets/wish-clouds.webp` 取自同一张图的云海，在本地移除气球和丝带残影，再以透明 WebP 与星空衔接。
+
+<details>
+<summary>背景生成提示词</summary>
+
+> Precise object removal, background plate for a live interactive Three.js scene. Use the provided exact square image as the edit target and preserve its full framing, composition and all pixels outside the central cake as closely as possible. Remove ONLY the central pink birthday cake, its round platter and dangling drips, all cake decorations and its complete set of candles including flame light halos. Inpaint only the central hole with a seamless continuation of the existing starry deep navy-to-blue air behind the cake, and the original clouds if occluded at the bottom. Leave that large central area empty, ready for a live 3D cake. Preserve exactly the large pink peach striped ringed planet upper left, pink melting trails, ringed analog clock planet upper right and its animated-looking ribbon, small floating blue and pink balloons, small floating pink gift on the left, existing bright stars, layered softly rendered lavender and coral clouds across the lower edge and side edges, all positions, color, texture, lighting and sizes. Match the source 1:1 square aspect ratio and coordinate system; no crop or zoom. Add no text, cake, frosting, candles, replacement subject, logo, new props, border, glow residue, or large stars in the central cleared region.
+
+</details>
+
 私有素材构建使用 [Sharp 0.35.5](https://github.com/lovell/sharp)（Apache-2.0）和可选系统 FFmpeg。两者在开发机运行。生产包将 `three` 的 MIT 许可文本导出为 `THREE-LICENSE.txt`。

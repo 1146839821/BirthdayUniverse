@@ -1,1 +1,1 @@
-{ "schemaVersion": 1, "demo": true }
+{ "schemaVersion": 1, "demo": true, "wish": { "candleCount": 9, "numberCandle": 27 } }

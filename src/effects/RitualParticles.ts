@@ -1,9 +1,11 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial } from 'three';
+import type { Vector3 } from 'three';
 import { randomFrom } from './random';
 
 const palette = ['#ffd7ad', '#f084c0', '#cfc4ff', '#f9ab84', '#addef0'].map((color) => new Color(color));
 
-export function ritualParticles(count: number, mode: 'fireworks' | 'gift' | 'smoke') {
+export function ritualParticles(count: number, effect: 'fireworks' | 'gift' | { smokeFrom: readonly Vector3[] }) {
+  const mode = typeof effect === 'string' ? effect : 'smoke';
   const random = randomFrom(mode === 'fireworks' ? 760 : 458);
   const starts = new Float32Array(count * 3), velocity = new Float32Array(count * 3), color = new Float32Array(count * 3), delay = new Float32Array(count);
   const burst = [[-3.4, 1.9, -1.7], [2.9, 2.0, -1], [-1.8, 3.35, -3], [2.0, 3.0, -2], [0, 2.65, -2.8]];
@@ -21,8 +23,8 @@ export function ritualParticles(count: number, mode: 'fireworks' | 'gift' | 'smo
       starts.set([(random() - .5) * 1.8, .22, (random() - .5) * 1.8], i * 3);
       velocity.set([spark * .64, 1.3 + random() * 2.8, vertical * 1.55], i * 3);
       delay[i] = .12 + random() * 1.35;
-    } else {
-      starts.set([(random() - .5) * 2, 1.48, (random() - .5) * .8], i * 3);
+    } else if (typeof effect !== 'string') {
+      effect.smokeFrom[i % effect.smokeFrom.length].toArray(starts, i * 3);
       velocity.set([spark * .14, .18 + random() * .8, vertical * .23], i * 3);
       delay[i] = .23 + random() * .5;
     }

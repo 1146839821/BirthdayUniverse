@@ -22,7 +22,9 @@ cp -n config/birthday.example.json private/birthday.json
 | `audio.bgm` / `audio.voice` | 可空。使用 `audio/` 内由本人录制或已获授权的 `.mp3` 或 `.m4a`。填了音频时，本地需有 FFmpeg 和 ffprobe。 |
 | `audio.bgmVolume` / `audio.voiceVolume` | 0–1。录音播放期间会压低背景音乐。iOS 音量由设备控制时使用临时静音。 |
 | `letter.title` / `letter.paragraphs` | `paragraphs` 为逐段文本数组。空数组使用项目默认十段情书。可使用中文标点和换行。 |
-| `wish.candleCount` | 1–12 支，默认 5。按实际喜好设置。 |
+| `wish.candleCount` | 1–12 支，默认 9。按实际喜好设置。 |
+| `wish.numberCandle` | 蛋糕前方的立体数字蜡烛，默认 27。接受 0–99 的整数，设为 `null` 即可隐藏。 |
+| `portraitMode` | `photo` 原比例展示主肖像，附细框和框外星光。默认 `particles` 使用星光聚合。 |
 | `features.anniversaryCounter` | 默认关闭。开启后，已有有效纪念日才会在开场和信件出现日历日计数。 |
 | `features.hiddenMemory` / `hiddenMemoryPhotoId` | 默认关闭。开启后可在相册点击星星打开指定相片。未指定时使用相册最后一张。 |
 | `features.anniversaryPuzzle` | 默认关闭。开启后隐藏回忆需要输入纪念日。谜题属于体验环节，私人素材访问由 Nginx 保护。 |

@@ -21,10 +21,85 @@ body {
   margin: 0;
   background: radial-gradient(ellipse at 21% 63%, #271126, transparent 58%), radial-gradient(ellipse at 81% 15%, #1c1940, transparent 53%), var(--space);
 }
-#world, #world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#wish-sky, #world, #world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#wish-sky, #wish-clouds { display: none; pointer-events: none; overflow: hidden; }
+body[data-act="wish"] #wish-sky {
+  display: block;
+  background: radial-gradient(ellipse at 50% 54%, #204467 0%, transparent 66%),
+    linear-gradient(#0d1934 5%, #152d4e 52%, #262a4a 79%, #291d35);
+}
+#wish-sky::before {
+  content: ""; position: absolute; width: min(100%, 100vh); width: min(100%, 100dvh); aspect-ratio: 1;
+  left: 50%; top: 0; transform: translateX(-50%);
+  background: url("../assets/wish-sky.webp") center / contain no-repeat;
+}
+#wish-sky::after {
+  content: ""; position: absolute; inset: 42% 0 0;
+  background: radial-gradient(ellipse at 46% 62%, #6685b246, transparent 65%),
+    radial-gradient(ellipse at 19% 89%, #9468a645, transparent 55%),
+    radial-gradient(ellipse at 85% 89%, #a7759670, transparent 54%);
+}
+body[data-act="wish"] #wish-clouds {
+  display: block; position: absolute; inset: auto 0 0; height: 43%;
+  background: url("../assets/wish-clouds.webp") center bottom / max(110%, 112vh) 100% no-repeat;
+  opacity: .78;
+  --cloud-veil: linear-gradient(transparent, #0005 23%, black 64%);
+  -webkit-mask-image: var(--cloud-veil);
+  mask-image: var(--cloud-veil);
+}
+@media (max-aspect-ratio: 3/4) {
+  #wish-sky::before {
+    --wish-sky-top: linear-gradient(transparent, black 10%);
+    -webkit-mask-image: var(--wish-sky-top);
+    mask-image: var(--wish-sky-top);
+    width: min(112%, 490px);
+    top: max(34px, calc((100% - 100vw) * .14));
+  }
+  body[data-act="wish"] #wish-clouds {
+    height: 48%;
+    background-size: 118% 100%;
+    opacity: .88;
+  }
+}
+body[data-act="wish"][data-wish="extinguishing"] :is(#wish-sky, #wish-clouds) { filter: brightness(.62); }
 #world canvas { pointer-events: none; }
 .static-portrait { position: absolute; left: 50%; top: 37%; transform: translate(-50%, -50%); width: min(75%, 660px); height: 51%; object-fit: contain; }
 .static-memory { height: min(38%, 350px); }
+.portrait-photo {
+  position: absolute; z-index: 1; top: 37%; left: 50%; transform: translate(-50%, -50%);
+  margin: 0; padding: 5px; border: 1px solid #e9bfdba0; border-radius: 8px;
+  background: #21152b; box-shadow: 0 0 28px #d185ba32, 0 12px 46px #06041083;
+}
+.portrait-photo img {
+  display: block; width: auto; height: auto; border-radius: 4px;
+  max-width: min(76vw, 630px); max-height: min(59vh, 660px); max-height: min(59dvh, 660px);
+}
+.frame-starlight { position: absolute; inset: 0; pointer-events: none; }
+.frame-star {
+  position: absolute; left: var(--x); top: var(--y); width: var(--size); height: var(--size);
+  transform: translate(-50%, -50%); border-radius: 50%; opacity: .72;
+  background: #fff0d0; box-shadow: 0 0 6px #f8b3dc;
+}
+.frame-star:nth-child(3n) { background-color: #f3b8e8; opacity: .56; }
+.frame-star.cross {
+  border-radius: 0; box-shadow: none;
+  background: radial-gradient(ellipse 50% 11%, #fff5dd 5%, #ffc9e28c 45%, transparent 100%),
+    radial-gradient(ellipse 11% 50%, #fff5dd 5%, #ffc9e28c 45%, transparent 100%),
+    radial-gradient(circle closest-side, #f6b2df9c, transparent 96%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portrait-photo { animation: portrait-photo-in 440ms ease-out both; }
+  .frame-star.twinkle { animation: frame-star-twinkle 5.8s ease-in-out var(--delay, 0s) infinite; }
+  @keyframes portrait-photo-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes frame-star-twinkle { 0%, 100% { opacity: .5; } 45% { opacity: .94; } }
+}
+@media (max-height: 520px) {
+  .portrait-photo { top: calc((100% - 96px) / 2); }
+  .portrait-photo img {
+    max-height: clamp(26vh, calc(100vh - 206px), 46vh);
+    max-height: clamp(26dvh, calc(100dvh - 206px), 46dvh);
+  }
+}
 #world[data-renderer="static"]::before {
   position: absolute;
   top: 35%;
@@ -39,8 +114,19 @@ body[data-act="heart"] #world[data-renderer="static"]::before { content: "♥"; 
 body[data-act="portrait"] #world[data-renderer="static"][data-portrait="halo"]::before { content: ""; width: 32vmin; height: 32vmin; border: 2px solid #edafd9; border-radius: 50%; box-shadow: 0 0 30px #d783a866; }
 body[data-act="letter"] #world[data-renderer="static"]::before { content: ""; width: 28vmin; height: 18vmin; border: 4px solid #c57f9e; border-top: 12px solid #eeb08e; border-radius: 4px; background: linear-gradient(90deg, #c1789a 42%, #f3bd9b 42% 58%, #ba6d98 58%); }
 body[data-act="letter"][data-letter="open"] #world[data-renderer="static"]::before { top: 26%; border-top-color: #f4d49c; box-shadow: 0 -18px 36px #edafd966; }
-body[data-act="wish"] #world[data-renderer="static"]::before { content: ""; width: 35vmin; height: 16vmin; border-radius: 42% 42% 20% 20%; background: repeating-linear-gradient(#f8c5c9 0 25%, #a3537c 26% 49%); }
+body[data-act="wish"] #world[data-renderer="static"]::before {
+  content: ""; width: 35vmin; height: 16vmin; border-radius: 44% 44% 24% 24% / 34% 34% 20% 20%;
+  border-bottom: 4px solid #e3a3bf;
+  background: radial-gradient(ellipse at 30% 15%, #f9adc8 0, transparent 56%),
+    linear-gradient(#d65d97 0 39%, #f4cedd 40% 80%, #e3a3bf 81%);
+}
 body[data-act="wish"][data-wish="lit"] #world[data-renderer="static"]::before { border-top: 7px solid var(--gold); box-shadow: 0 -16px 25px #eab4776c; }
+body[data-act="wish"] #world[data-renderer="static"][data-number-candle]::after {
+  content: attr(data-number-candle); inset: calc(35% - 17vmin) 0 auto;
+  background: linear-gradient(90deg, #ffe1ad 50%, #a9dce2 50%); text-align: center; color: transparent; font-size: 10vmin;
+  font-weight: 800; -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 1px 4px #87325c);
+}
 body[data-act="memories"] #world { touch-action: none; cursor: grab; }
 body[data-act="memories"] #world:active { cursor: grabbing; }
 #world::after {
@@ -83,6 +169,7 @@ body[data-act="memories"] #world:active { cursor: grabbing; }
   padding: 48px max(20px, env(safe-area-inset-right)) max(30px, calc(env(safe-area-inset-bottom) + 18px)) max(20px, env(safe-area-inset-left));
   background: linear-gradient(transparent, #080617e8 68%);
 }
+body[data-act="wish"] .story { background: linear-gradient(transparent, #0a081b82 47%, #0a081be6); }
 .chapter { color: var(--rose); font: 14px/1.5 "Songti SC", SimSun, serif; margin: 0 0 10px; }
 h1 { font: 400 28px/1.28 "Songti SC", SimSun, Georgia, serif; text-wrap: balance; margin: 0 auto 12px; max-width: 920px; }
 h1:focus { outline: none; }
@@ -181,6 +268,18 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   .chapter { margin-bottom: 4px; }
   h1 { font-size: 23px; margin-bottom: 4px; }
   #description { margin-bottom: 8px; font-size: 13px; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 29/20) {
+  body[data-act="wish"] #wish-sky::before { left: 36%; width: min(86vw, 115vh); top: -2%; }
+  body[data-act="wish"] #wish-clouds { background-size: 108% 100%; height: 37%; opacity: .68; }
+  body[data-act="wish"] .story {
+    inset: 54% max(18px, env(safe-area-inset-right)) auto 62%;
+    transform: translateY(-50%); padding: 0; background: none;
+  }
+  body[data-act="wish"] .story :is(h1, #description) { text-shadow: 0 2px 14px #0b0d23; }
+  body[data-act="wish"] .primary { padding-inline: 15px; }
+  body[data-act="wish"] #world[data-renderer="static"]::before { left: 36%; top: 46%; }
+  body[data-act="wish"] #world[data-renderer="static"][data-number-candle]::after { inset: calc(46% - 17vmin) 28% auto 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }

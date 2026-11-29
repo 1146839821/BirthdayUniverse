@@ -1,5 +1,13 @@
 # 测试报告
 
+## 许愿幕与肖像视觉修订
+
+- 本地 Chrome 截图 `artifacts/screenshots/desktop-wish.png`（1440×900）记录点燃的双色数字蜡烛，`artifacts/screenshots/mobile-fireworks.png`（390×844 CSS 像素）记录吹灭和烟花。额外检查了 844×390 横屏下的云层衔接和许愿按钮位置。
+- 私有预览用实际照片检查原图比例、框外星光、减少动态模式和转场清理。WebGL 与 Canvas 均可从肖像进入许愿并吹灭蜡烛。844×390 的肖像相框与顶部进度条之间保留间距。私有截图仅存于本地忽略目录。
+- `npm run typecheck`、`npm run lint`、22 项单元测试通过。根路径、`/birthday/` 子路径及私有构建各自通过 SHA-256 清单校验。新增的两张背景 WebP 合计约 134 kB，渲染模块 gzip 后约 188 kB。
+- Chrome 与 Playwright WebKit 的许愿和故障恢复专项共 6 项通过、2 项按配置跳过。其中桌面三次重播在并行复测中一度超过按钮的 5 秒等待，随后用相同断言串行复跑通过。
+- 微信 iOS 与 Android 真机、这轮美术调整后的帧时和正式域名仍待实测。
+
 ## 最终回归
 
 | 验证 | 结果 |

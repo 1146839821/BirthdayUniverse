@@ -29,4 +29,21 @@ describe('content', () => {
     expect(calendarDaysSince('2026-11-30', 'Asia/Shanghai', now)).toBeNull();
     expect(calendarDaysSince('2026-03-08', 'America/New_York', new Date('2026-03-09T04:15:00Z'))).toBe(1);
   });
+
+  it('validates the optional numeric candle independently of taper candles', () => {
+    expect(defaultContent.wish).toEqual({ candleCount: 9, numberCandle: 27 });
+    expect(parseContent({ schemaVersion: 1, wish: { candleCount: 1, numberCandle: null } }).wish)
+      .toEqual({ candleCount: 1, numberCandle: null });
+    expect(parseContent({ schemaVersion: 1, wish: { numberCandle: 0 } }).wish.numberCandle).toBe(0);
+    expect(parseContent({ schemaVersion: 1, wish: { numberCandle: 99 } }).wish.numberCandle).toBe(99);
+    for (const numberCandle of [27.2, -1, 100, '27']) {
+      expect(() => parseContent({ schemaVersion: 1, wish: { numberCandle } })).toThrow();
+    }
+  });
+
+  it('accepts direct photo display while preserving the particle default', () => {
+    expect(defaultContent.portraitMode).toBe('particles');
+    expect(parseContent({ schemaVersion: 1, portraitMode: 'photo' }).portraitMode).toBe('photo');
+    expect(() => parseContent({ schemaVersion: 1, portraitMode: 'other' })).toThrow();
+  });
 });

@@ -49,9 +49,9 @@ export class RenderEngine implements SceneController {
     private readonly changed: () => void,
     override?: Quality,
   ) {
-    const context = this.#canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'default' });
+    const context = this.#canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'default' });
     if (!context) throw new Error('WebGL2 unavailable');
-    this.#renderer = new WebGLRenderer({ canvas: this.#canvas, context, alpha: false, antialias: false, stencil: false });
+    this.#renderer = new WebGLRenderer({ canvas: this.#canvas, context, alpha: true, antialias: false, stencil: false });
     this.#quality = QualityManager.forDevice(matchMedia('(pointer: coarse)').matches, this.#renderer.capabilities.maxTextureSize, override);
     this.#space = createSpace();
     this.#scene.add(this.#space.backdrop, this.#space.stars, this.#space.origin);
@@ -134,7 +134,7 @@ export class RenderEngine implements SceneController {
     }
     if (state.act === 'portrait') {
       if (!this.#portrait) {
-        this.#portrait = new PortraitScene(this.content, this.assets, this.changed);
+        this.#portrait = new PortraitScene(this.content, this.assets, this.changed, this.world);
         this.#scene.add(this.#portrait.root);
         this.#resizePortrait();
       }
@@ -150,7 +150,7 @@ export class RenderEngine implements SceneController {
       if (this.#ritual?.act !== state.act) {
         this.#ritual?.dispose();
         const nickname = this.content.features.nicknameFireworks && this.content.recipientName !== defaultContent.recipientName ? this.content.recipientName : '';
-        this.#ritual = new RitualScene(state.act, this.content.wish.candleCount, nickname);
+        this.#ritual = new RitualScene(state.act, this.content.wish, nickname);
         this.#scene.add(this.#ritual.root);
         this.#ritual.resize(this.world.clientWidth, this.#aspect, this.#dpr, qualitySettings[this.#quality.level].particles);
       }
@@ -159,8 +159,8 @@ export class RenderEngine implements SceneController {
       this.#ritual.dispose();
       this.#ritual = undefined;
     }
-    const dimmed = state.act === 'wish' && state.wish === 'extinguishing';
-    this.#space.backdrop.material.color.setScalar(dimmed ? 1 - .59 * Math.sin(Math.PI * Math.min(1, elapsed / (reduced ? .3 : 1.35))) : 1);
+    this.#space.backdrop.visible = state.act !== 'wish';
+    this.#renderer.setClearAlpha(state.act === 'wish' ? 0 : 1);
     this.#renderer.render(this.#scene, this.#camera);
     if (import.meta.env.VITE_E2E === '1') {
       this.world.dataset.resources = `${this.#renderer.info.memory.geometries}/${this.#renderer.info.memory.textures}`;

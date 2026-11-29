@@ -1,6 +1,6 @@
 import type { ContentConfig } from '../config/ContentConfig';
 import type { AssetManager } from '../core/AssetManager';
-import { resolvePortrait } from '../core/PortraitSource';
+import { mountPortraitPhoto, resolvePortrait } from '../core/PortraitSource';
 import type { ResolvedPortrait } from '../core/PortraitSource';
 import { fitPortrait, samplePortrait } from '../effects/portraitPixels';
 
@@ -10,17 +10,18 @@ export class CanvasPortrait {
   #pixels?: ReturnType<typeof samplePortrait>;
   #time = 0;
   #image?: HTMLImageElement;
+  #photoFrame?: HTMLElement;
 
   constructor(
     private readonly world: HTMLElement,
     readonly content: ContentConfig,
-    assets: AssetManager,
+    private readonly assets: AssetManager,
     changed: () => void,
   ) {
     void resolvePortrait(content.photos, content.heroPortraitId, assets, this.#abort.signal).then((entry) => {
       if (this.#abort.signal.aborted) return;
       this.#portrait = entry;
-      if (entry) this.#pixels = samplePortrait(entry.image, 1400);
+      if (entry && content.portraitMode === 'particles') this.#pixels = samplePortrait(entry.image, 1400);
       changed();
     });
   }
@@ -29,6 +30,11 @@ export class CanvasPortrait {
     if (this.#portrait === undefined) {
       this.world.dataset.portrait = 'loading';
       this.#halo(ctx, x, y, Math.min(w, h) * .20);
+      return;
+    }
+    if (this.#portrait && this.content.portraitMode === 'photo') {
+      this.#photoFrame ??= mountPortraitPhoto(this.world, this.#portrait);
+      this.world.dataset.portrait = 'revealed';
       return;
     }
     this.#time += dt;
@@ -82,7 +88,12 @@ export class CanvasPortrait {
 
   dispose() {
     this.#abort.abort();
+    this.#photoFrame?.remove();
     this.#image?.remove();
+    if (this.#portrait) {
+      this.assets.release(this.#portrait.photo.src);
+      if (this.#portrait.photo.detail) this.assets.release(this.#portrait.photo.detail);
+    }
     delete this.world.dataset.portrait;
   }
 }

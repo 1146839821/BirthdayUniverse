@@ -79,3 +79,9 @@
 - Nginx 1.28.2 部署演练再次通过全部 7 项。额外验证未列入清单的文件与目录外素材遭拒绝，受保护的 AAC 语音触发真实播放事件，三次重播均复用同一背景音乐和语音对象并暂停两者。证据见 `artifacts/deployment/report.json`。
 - `npm run build` 和 `BIRTHDAY_BASE=/birthday/ npm run build -- --outDir dist-subpath` 均通过。两套生产产物均通过 `shasum -a 256 -c SHA256SUMS`。Vite 报告渲染模块 656.10 kB，gzip 后为 176.20 kB。
 - 本地预览验证了首页和 demo 配置的 HTTP 响应。交付 20 张实际浏览器截图 `artifacts/screenshots/`，以及 140.88 秒移动视口录屏 `artifacts/performance/mobile-demo.mp4`。关键帧、性能限制及待所有者验收项见 [测试报告](TEST_REPORT.md)。本次交付采用本地 Git 提交，正式发布待另行授权。
+
+## P7 后续视觉修订
+
+- 私有预览按配置直接展示提供的肖像原图，适配横竖屏，星光分布在相框两侧及下沿。启用减少动态效果时星光保持静止。
+- 重做单层粉色许愿蛋糕、奶油花、草莓及加厚托盘。根据最新参考做了双色立体数字蜡烛，使用浅黄米色和淡青蓝蜡面、暖白底托和可吹灭烛芯。局部羽化的星空背景与透明前景云层减少横竖屏接缝。
+- 选定的效果截图是 `artifacts/screenshots/desktop-wish.png` 与 `artifacts/screenshots/mobile-fireworks.png`。本地构建、浏览器复测和剩余真机项目见 [测试报告](TEST_REPORT.md)。

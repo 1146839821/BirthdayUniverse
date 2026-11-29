@@ -21,9 +21,10 @@ export interface ContentConfig {
   returnMessage: string;
   photos: Photo[];
   heroPortraitId: string | null;
+  portraitMode: 'particles' | 'photo';
   audio: { bgm: string | null; voice: string | null; bgmVolume: number; voiceVolume: number };
   letter: { title: string; paragraphs: string[]; signature: string };
-  wish: { candleCount: number };
+  wish: { candleCount: number; numberCandle: number | null };
   features: { anniversaryCounter: boolean; hiddenMemory: boolean; hiddenMemoryPhotoId: string | null; anniversaryPuzzle: boolean; nicknameFireworks: boolean };
   playback: { autoAdvance: boolean; allowSkip: boolean };
 }
@@ -97,12 +98,16 @@ export function parseContent(raw: unknown): ContentConfig {
   if (ids.size !== photos.length) throw new Error('照片 id 重复');
   const heroPortraitId = input.heroPortraitId == null ? null : text(input.heroPortraitId);
   if (heroPortraitId !== null && !ids.has(heroPortraitId)) throw new Error('主肖像 id 未出现在相册中');
+  const portraitMode = input.portraitMode ?? 'particles';
+  if (portraitMode !== 'particles' && portraitMode !== 'photo') throw new Error('肖像模式须为 particles 或 photo');
   const hiddenMemoryPhotoId = features.hiddenMemoryPhotoId == null ? null : text(features.hiddenMemoryPhotoId);
   if (hiddenMemoryPhotoId !== null && !ids.has(hiddenMemoryPhotoId)) throw new Error('隐藏回忆 id 未出现在相册中');
   const candleCount = number(wish.candleCount, example.wish.candleCount, 1, 12);
   if (!Number.isInteger(candleCount)) throw new Error('蜡烛数量须为整数');
+  const numberCandle = wish.numberCandle === null ? null : number(wish.numberCandle, example.wish.numberCandle, 0, 99);
+  if (numberCandle !== null && !Number.isInteger(numberCandle)) throw new Error('数字蜡烛须为 0–99 的整数或 null');
   return {
-    schemaVersion: 1, timezone, photos, heroPortraitId,
+    schemaVersion: 1, timezone, photos, heroPortraitId, portraitMode,
     siteTitle: text(input.siteTitle, example.siteTitle),
     recipientName: text(input.recipientName, example.recipientName),
     senderName: text(input.senderName),
@@ -111,7 +116,7 @@ export function parseContent(raw: unknown): ContentConfig {
     returnMessage: text(input.returnMessage, example.returnMessage),
     audio: { bgm: path(audio.bgm), voice: path(audio.voice), bgmVolume: number(audio.bgmVolume, 0.45), voiceVolume: number(audio.voiceVolume, 1) },
     letter: { title: text(letter.title, example.letter.title), paragraphs: paragraphs.map((item) => text(item)).filter(Boolean), signature: text(letter.signature) },
-    wish: { candleCount },
+    wish: { candleCount, numberCandle },
     features: {
       anniversaryCounter: flag(features.anniversaryCounter), hiddenMemory: flag(features.hiddenMemory), hiddenMemoryPhotoId,
       anniversaryPuzzle: flag(features.anniversaryPuzzle), nicknameFireworks: flag(features.nicknameFireworks, true),

@@ -4,7 +4,7 @@ import {
 } from 'three';
 import type { ContentConfig } from '../config/ContentConfig';
 import type { AssetManager } from '../core/AssetManager';
-import { resolvePortrait } from '../core/PortraitSource';
+import { mountPortraitPhoto, resolvePortrait } from '../core/PortraitSource';
 import type { ResolvedPortrait } from '../core/PortraitSource';
 import type { SceneFrame } from '../core/SceneController';
 import { fitPortrait, samplePortrait } from '../effects/portraitPixels';
@@ -22,6 +22,7 @@ export class PortraitScene {
   readonly #haloMaterial = new MeshBasicMaterial({ color: '#edafd9', transparent: true, opacity: .48 });
   #pixels?: Points<BufferGeometry, ShaderMaterial>;
   #resolved: ResolvedPortrait | null | undefined;
+  #photoFrame?: HTMLElement;
   #budget = 11_000;
   #dpr = 1;
   #width = 6.7;
@@ -29,7 +30,7 @@ export class PortraitScene {
   #time = 0;
   phase: PortraitPhase = 'loading';
 
-  constructor(content: ContentConfig, private readonly assets: AssetManager, private readonly changed: () => void) {
+  constructor(content: ContentConfig, private readonly assets: AssetManager, private readonly changed: () => void, world: HTMLElement) {
     this.#plane.visible = false;
     this.#plane.renderOrder = 3;
     this.root.add(this.#plane, this.#ring);
@@ -44,7 +45,10 @@ export class PortraitScene {
       void resolvePortrait(content.photos, content.heroPortraitId, this.assets, this.#abort.signal).then((result) => {
         if (this.#abort.signal.aborted) return;
         this.#resolved = result;
-        if (result) this.#build(result.image);
+        if (result) {
+          if (content.portraitMode === 'photo') this.#photoFrame = mountPortraitPhoto(world, result);
+          else this.#build(result.image);
+        }
         this.changed();
       });
     }, 0);
@@ -57,7 +61,9 @@ export class PortraitScene {
       phase: this.phase,
       count: Math.min(position?.count ?? 0, drawn),
       selected: this.#resolved?.photo.id ?? '',
-      ratio: this.#plane.scale.x / this.#plane.scale.y,
+      ratio: this.#photoFrame && this.#resolved
+        ? this.#resolved.image.naturalWidth / this.#resolved.image.naturalHeight
+        : this.#plane.scale.x / this.#plane.scale.y,
     };
   }
 
@@ -135,6 +141,11 @@ export class PortraitScene {
       this.phase = 'loading';
       return;
     }
+    if (this.#photoFrame) {
+      this.#ring.visible = false;
+      this.phase = 'revealed';
+      return;
+    }
     this.#time += dt;
     const p = reduced ? 1 : clamp(this.#time / 5.6);
     const reveal = smooth(clamp((p - .70) / .30));
@@ -153,6 +164,7 @@ export class PortraitScene {
 
   dispose() {
     this.#abort.abort();
+    this.#photoFrame?.remove();
     const photo = this.#resolved?.photo;
     if (photo) {
       this.assets.release(photo.src);

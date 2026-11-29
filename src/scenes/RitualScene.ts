@@ -1,4 +1,5 @@
 import { AmbientLight, DirectionalLight, Group } from 'three';
+import type { ContentConfig } from '../config/ContentConfig';
 import type { SceneFrame } from '../core/SceneController';
 import { disposeParticles, ritualParticles } from '../effects/RitualParticles';
 import { nicknameFireworks } from '../effects/NicknameFireworks';
@@ -24,13 +25,29 @@ export class RitualScene {
   #open = 0;
   #nameEnabled = false;
 
-  constructor(readonly act: 'wish' | 'letter', candles: number, nickname: string) {
+  constructor(readonly act: 'wish' | 'letter', wish: ContentConfig['wish'], nickname: string) {
     this.#key.position.set(-3, 4, 6);
     this.#rim.position.set(4, 3, -4);
-    this.root.add(new AmbientLight('#f4dceb', .68), this.#key, this.#rim);
-    this.#subject = act === 'wish' ? new BirthdayCake(candles) : new GiftBox();
+    const ambient = new AmbientLight('#f4dceb', .68);
+    if (act === 'wish') {
+      this.#key.color.set('#ffe0ca');
+      this.#key.intensity = 3.45;
+      this.#key.position.set(4.4, 6.2, 2.6);
+      this.#rim.color.set('#a99de9');
+      this.#rim.intensity = 1.48;
+      this.#rim.position.set(-4.5, 2.3, 1.0);
+      ambient.color.set('#beb5f0');
+      ambient.intensity = .52;
+      const fill = new DirectionalLight('#e895b9', .56);
+      fill.position.set(-2.0, .15, 5);
+      this.root.add(fill);
+    }
+    this.root.add(ambient, this.#key, this.#rim);
+    this.#subject = act === 'wish' ? new BirthdayCake(wish.candleCount, wish.numberCandle) : new GiftBox();
     this.#sparks = ritualParticles(act === 'wish' ? 5700 : 1900, act === 'wish' ? 'fireworks' : 'gift');
-    this.#smoke = act === 'wish' ? ritualParticles(140, 'smoke') : undefined;
+    this.#smoke = this.#subject instanceof BirthdayCake
+      ? ritualParticles(140, { smokeFrom: this.#subject.wickPositions })
+      : undefined;
     this.#name = act === 'wish' ? nicknameFireworks(nickname) : null;
     this.root.add(this.#subject.root, this.#sparks);
     if (this.#smoke) this.#subject.root.add(this.#smoke);
@@ -60,14 +77,24 @@ export class RitualScene {
     const arrival = reduced ? 1 : ease(this.#age / 2.1);
     const subject = this.#subject.root;
     const t = reduced ? 0 : this.#age;
-    subject.position.y = -.08 - (1 - arrival) * 2.6 + Math.sin(t * 1.22) * .052;
-    subject.scale.setScalar((.75 + arrival * .25) * (this.#aspect < .65 ? .93 : 1));
-    subject.rotation.set(.135, -.28 + Math.sin(t * .38) * .21, 0);
+    const cake = this.#subject instanceof BirthdayCake;
+    const height = this.#width / this.#aspect;
+    const shortLandscape = cake && height <= 520 && this.#aspect >= 1.45;
+    const portrait = this.#aspect < .85;
+    subject.position.x = shortLandscape ? -1.62 * this.#aspect : 0;
+    subject.position.y = (shortLandscape ? -1.19 : cake && portrait ? -.56 : -.08)
+      - (1 - arrival) * 2.6 + Math.sin(t * 1.22) * .052;
+    const subjectScale = cake ? (shortLandscape ? 1.39 : portrait ? .99 : 1.27) : (this.#aspect < .65 ? .93 : 1);
+    subject.scale.setScalar((.75 + arrival * .25) * subjectScale);
+    subject.rotation.set(cake ? shortLandscape ? .33 : .285 : .135,
+      cake ? .035 + Math.sin(t * .33) * .089 : -.28 + Math.sin(t * .38) * .21, 0);
     const { uTime } = this.#sparks.material.uniforms;
     if (this.#subject instanceof BirthdayCake) {
       const blowing = state.wish === 'extinguishing';
       this.#flame = state.wish === 'lit' ? 1 : blowing ? 1 - ease(elapsed / (reduced ? .28 : .48)) : 0;
       this.#subject.update(t, this.#flame);
+      this.#sparks.position.x = shortLandscape ? subject.position.x : 0;
+      if (this.#name) this.#name.position.x = this.#sparks.position.x;
       this.#sparks.visible = state.wish === 'fireworks' || state.wish === 'celebrated';
       uTime.value = reduced || state.wish === 'celebrated' ? 2.08 : Math.max(0, elapsed + .05);
       if (state.wish === 'celebrated' && !reduced) this.#sparks.visible = false;
