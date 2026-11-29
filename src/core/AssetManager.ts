@@ -9,7 +9,7 @@ export async function loadContent() {
     if (!response.ok) throw new Error(`配置请求失败 (${response.status})`);
     const raw: unknown = await response.json();
     const content = parseContent(raw);
-    if (typeof raw === 'object' && raw !== null && 'demo' in raw && raw.demo === true) {
+    if (import.meta.env.MODE !== 'private' && typeof raw === 'object' && raw !== null && 'demo' in raw && raw.demo === true) {
       return { ...content, photos: demoPhotos, heroPortraitId: 'demo-portrait' };
     }
     return content;

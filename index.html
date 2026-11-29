@@ -17,10 +17,12 @@
       <button id="sound" type="button" hidden>开启音乐</button>
     </header>
     <p id="graphics-status" role="status" hidden>正在恢复星光</p>
+    <button id="hidden-star" type="button" aria-label="打开隐藏回忆" title="打开隐藏回忆" hidden>✧</button>
     <main id="panel" class="story">
       <p id="chapter" class="chapter">来自远方的一封信</p>
       <h1 id="title" tabindex="-1">有一份特别的礼物，正在穿越星海。</h1>
       <p id="description">今天，有一个很特别的人过生日。虽然我现在不能陪在她身边，但我准备了一份特别的惊喜。</p>
+      <p id="anniversary-counter" class="anniversary-counter" hidden></p>
       <div id="gallery" hidden>
         <button id="photo-prev" type="button" aria-label="上一张">‹</button>
         <button id="photo-open" type="button">查看照片</button>
@@ -36,6 +38,7 @@
     <section id="letter-reading" aria-labelledby="letter-title" hidden>
       <header class="letter-heading">
         <h2 id="letter-title" tabindex="-1"></h2>
+        <p id="letter-counter" class="anniversary-counter" hidden></p>
       </header>
       <div id="letter-body" class="letter-body" tabindex="0" aria-label="信件正文"></div>
       <footer class="letter-actions">
@@ -59,6 +62,18 @@
           <button id="detail-next" type="button" aria-label="下一张照片">›</button>
         </div>
       </div>
+    </dialog>
+    <dialog id="puzzle" aria-labelledby="puzzle-title" hidden>
+      <form id="puzzle-form">
+        <h2 id="puzzle-title">我们的纪念日</h2>
+        <label for="puzzle-answer">还记得那一天吗？</label>
+        <input id="puzzle-answer" type="date" required>
+        <p id="puzzle-feedback" aria-live="polite"></p>
+        <div class="actions">
+          <button id="puzzle-back" type="button">回到星海</button>
+          <button class="primary" type="submit">打开这颗星</button>
+        </div>
+      </form>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

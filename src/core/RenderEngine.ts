@@ -4,6 +4,7 @@ import { createSpace } from '../effects/Space';
 import { QualityManager, qualitySettings } from './QualityManager';
 import type { Quality } from './QualityManager';
 import type { SceneController, SceneFrame } from './SceneController';
+import { defaultContent } from '../config/ContentConfig';
 import type { ContentConfig } from '../config/ContentConfig';
 import type { AssetManager } from './AssetManager';
 import { MemorySpace } from '../scenes/MemorySpace';
@@ -148,7 +149,8 @@ export class RenderEngine implements SceneController {
     if (state.act === 'wish' || state.act === 'letter') {
       if (this.#ritual?.act !== state.act) {
         this.#ritual?.dispose();
-        this.#ritual = new RitualScene(state.act, this.content.wish.candleCount);
+        const nickname = this.content.features.nicknameFireworks && this.content.recipientName !== defaultContent.recipientName ? this.content.recipientName : '';
+        this.#ritual = new RitualScene(state.act, this.content.wish.candleCount, nickname);
         this.#scene.add(this.#ritual.root);
         this.#ritual.resize(this.world.clientWidth, this.#aspect, this.#dpr, qualitySettings[this.#quality.level].particles);
       }

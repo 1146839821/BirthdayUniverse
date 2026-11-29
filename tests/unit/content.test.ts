@@ -17,6 +17,9 @@ describe('content', () => {
     expect(() => parseContent({ schemaVersion: 1, heroPortraitId: 'absent' })).toThrow();
     expect(() => parseContent({ schemaVersion: 1, wish: { candleCount: 1.5 } })).toThrow();
     expect(() => parseContent({ schemaVersion: 1, timezone: 'Moon/Base' })).toThrow();
+    expect(() => parseContent({ schemaVersion: 1, features: { hiddenMemoryPhotoId: 'missing' } })).toThrow();
+    expect(defaultContent.features.anniversaryCounter).toBe(false);
+    expect(defaultContent.features.anniversaryPuzzle).toBe(false);
   });
 
   it('counts calendar dates in the configured time zone', () => {

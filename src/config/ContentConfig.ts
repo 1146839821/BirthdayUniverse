@@ -24,7 +24,7 @@ export interface ContentConfig {
   audio: { bgm: string | null; voice: string | null; bgmVolume: number; voiceVolume: number };
   letter: { title: string; paragraphs: string[]; signature: string };
   wish: { candleCount: number };
-  features: { anniversaryCounter: boolean; hiddenMemory: boolean; anniversaryPuzzle: boolean };
+  features: { anniversaryCounter: boolean; hiddenMemory: boolean; hiddenMemoryPhotoId: string | null; anniversaryPuzzle: boolean; nicknameFireworks: boolean };
   playback: { autoAdvance: boolean; allowSkip: boolean };
 }
 
@@ -97,6 +97,8 @@ export function parseContent(raw: unknown): ContentConfig {
   if (ids.size !== photos.length) throw new Error('照片 id 重复');
   const heroPortraitId = input.heroPortraitId == null ? null : text(input.heroPortraitId);
   if (heroPortraitId !== null && !ids.has(heroPortraitId)) throw new Error('主肖像 id 未出现在相册中');
+  const hiddenMemoryPhotoId = features.hiddenMemoryPhotoId == null ? null : text(features.hiddenMemoryPhotoId);
+  if (hiddenMemoryPhotoId !== null && !ids.has(hiddenMemoryPhotoId)) throw new Error('隐藏回忆 id 未出现在相册中');
   const candleCount = number(wish.candleCount, example.wish.candleCount, 1, 12);
   if (!Number.isInteger(candleCount)) throw new Error('蜡烛数量须为整数');
   return {
@@ -110,7 +112,10 @@ export function parseContent(raw: unknown): ContentConfig {
     audio: { bgm: path(audio.bgm), voice: path(audio.voice), bgmVolume: number(audio.bgmVolume, 0.45), voiceVolume: number(audio.voiceVolume, 1) },
     letter: { title: text(letter.title, example.letter.title), paragraphs: paragraphs.map((item) => text(item)).filter(Boolean), signature: text(letter.signature) },
     wish: { candleCount },
-    features: { anniversaryCounter: flag(features.anniversaryCounter), hiddenMemory: flag(features.hiddenMemory), anniversaryPuzzle: flag(features.anniversaryPuzzle) },
+    features: {
+      anniversaryCounter: flag(features.anniversaryCounter), hiddenMemory: flag(features.hiddenMemory), hiddenMemoryPhotoId,
+      anniversaryPuzzle: flag(features.anniversaryPuzzle), nicknameFireworks: flag(features.nicknameFireworks, true),
+    },
     playback: { autoAdvance: flag(playback.autoAdvance, true), allowSkip: flag(playback.allowSkip, true) },
   };
 }

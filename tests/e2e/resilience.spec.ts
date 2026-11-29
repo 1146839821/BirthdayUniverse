@@ -43,8 +43,10 @@ test('complete fallback works offline with missing photos and denied audio and c
   await page.getByRole('button', { name: '收下我的心意' }).click();
   await expect(world).toHaveAttribute('data-portrait', 'halo', { timeout: 30_000 });
   await page.getByRole('button', { name: '为你点亮生日星光' }).click();
+  const blow = page.getByRole('button', { name: '许愿并吹灭蜡烛' });
+  await expect(blow).toBeEnabled();
   await resumePage(page, false);
-  await page.getByRole('button', { name: '许愿并吹灭蜡烛' }).click();
+  await blow.click();
   await page.waitForTimeout(500);
   await expect(page.locator('body')).toHaveAttribute('data-wish', 'extinguishing');
   await resumePage(page, true);

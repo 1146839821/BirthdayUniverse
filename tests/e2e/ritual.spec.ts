@@ -9,6 +9,17 @@ test('six acts, candles and fireworks, gift opening, letter and replay', async (
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('request', (request) => { if (new URL(request.url()).origin !== 'http://127.0.0.1:4173') foreign.push(request.url()); });
   await page.addInitScript(() => {
+    const registered = new Map<AbortSignal, number>();
+    const addListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+      if (typeof options === 'object' && options?.signal && !options.signal.aborted) {
+        const signal = options.signal;
+        if (!registered.has(signal)) addListener.call(signal, 'abort', () => registered.delete(signal), { once: true });
+        registered.set(signal, (registered.get(signal) ?? 0) + 1);
+      }
+      addListener.call(this, type, listener, options);
+    };
+    Object.defineProperty(document, 'birthdayListenerCount', { get: () => [...registered.values()].reduce((sum, count) => sum + count, 0) });
     const active = new Set<number>();
     const note = () => { if (document.documentElement) document.documentElement.dataset.rafRequests = String(active.size); };
     const request = window.requestAnimationFrame;
@@ -33,6 +44,9 @@ test('six acts, candles and fireworks, gift opening, letter and replay', async (
   await page.goto('/');
   const world = page.locator('#world');
   await expect(world).toHaveAttribute('data-renderer', 'webgl', { timeout: 30_000 });
+  const listenerCount = () => page.evaluate(() => Reflect.get(document, 'birthdayListenerCount') as number);
+  const initialListenerCount = await listenerCount();
+  expect(initialListenerCount).toBeGreaterThan(0);
   const [geometryBaseline, textureBaseline] = (await world.getAttribute('data-resources'))!.split('/').map(Number);
   await goToWish(page);
   await expect(world).toHaveAttribute('data-ritual', /"flame":1/);
@@ -82,6 +96,7 @@ test('six acts, candles and fireworks, gift opening, letter and replay', async (
       await letter.getByRole('button', { name: '再看一次' }).click();
       await expect(world).toHaveAttribute('data-resources', `${geometryBaseline}/${textureBaseline + 1}`);
       await expect(page.locator('html')).toHaveAttribute('data-raf-requests', '1');
+      expect(await listenerCount()).toBe(initialListenerCount);
     }
   }
   expect(errors).toEqual([]);

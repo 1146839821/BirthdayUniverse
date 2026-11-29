@@ -23,6 +23,10 @@ cp -n config/birthday.example.json private/birthday.json
 | `audio.bgmVolume` / `audio.voiceVolume` | 0–1。录音播放期间会压低背景音乐。iOS 音量由设备控制时使用临时静音。 |
 | `letter.title` / `letter.paragraphs` | `paragraphs` 为逐段文本数组。空数组使用项目默认十段情书。可使用中文标点和换行。 |
 | `wish.candleCount` | 1–12 支，默认 5。按实际喜好设置。 |
+| `features.anniversaryCounter` | 默认关闭。开启后，已有有效纪念日才会在开场和信件出现日历日计数。 |
+| `features.hiddenMemory` / `hiddenMemoryPhotoId` | 默认关闭。开启后可在相册点击星星打开指定相片。未指定时使用相册最后一张。 |
+| `features.anniversaryPuzzle` | 默认关闭。开启后隐藏回忆需要输入纪念日。谜题属于体验环节，私人素材访问由 Nginx 保护。 |
+| `features.nicknameFireworks` | 默认开启，配置个性化短昵称时在中高画质的普通动态模式显示。HTML 祝福在各模式均可见。 |
 | `playback` | `allowSkip` 控制跳过按钮。`autoAdvance` 控制开场星际穿越结束后是否自动进入相册。 |
 
 照片示例使用虚构文件名。

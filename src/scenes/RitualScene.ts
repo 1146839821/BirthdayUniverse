@@ -1,6 +1,7 @@
 import { AmbientLight, DirectionalLight, Group } from 'three';
 import type { SceneFrame } from '../core/SceneController';
 import { disposeParticles, ritualParticles } from '../effects/RitualParticles';
+import { nicknameFireworks } from '../effects/NicknameFireworks';
 import { BirthdayCake } from '../objects/BirthdayCake';
 import { GiftBox } from '../objects/GiftBox';
 
@@ -14,26 +15,30 @@ export class RitualScene {
   readonly #subject: BirthdayCake | GiftBox;
   readonly #sparks;
   readonly #smoke;
+  readonly #name;
   #age = 0;
   #shift = 0;
   #width = 0;
   #aspect = 1;
   #flame = 0;
   #open = 0;
+  #nameEnabled = false;
 
-  constructor(readonly act: 'wish' | 'letter', candles: number) {
+  constructor(readonly act: 'wish' | 'letter', candles: number, nickname: string) {
     this.#key.position.set(-3, 4, 6);
     this.#rim.position.set(4, 3, -4);
     this.root.add(new AmbientLight('#f4dceb', .68), this.#key, this.#rim);
     this.#subject = act === 'wish' ? new BirthdayCake(candles) : new GiftBox();
     this.#sparks = ritualParticles(act === 'wish' ? 5700 : 1900, act === 'wish' ? 'fireworks' : 'gift');
     this.#smoke = act === 'wish' ? ritualParticles(140, 'smoke') : undefined;
+    this.#name = act === 'wish' ? nicknameFireworks(nickname) : null;
     this.root.add(this.#subject.root, this.#sparks);
     if (this.#smoke) this.#subject.root.add(this.#smoke);
+    if (this.#name) this.root.add(this.#name);
   }
 
   get summary() {
-    return { flame: this.#flame, open: this.#open, sparks: this.#sparks.visible, sparkTime: this.#sparks.material.uniforms.uTime.value };
+    return { flame: this.#flame, open: this.#open, sparks: this.#sparks.visible, sparkTime: this.#sparks.material.uniforms.uTime.value, nameVisible: this.#name?.visible ?? false };
   }
 
   resize(width: number, aspect: number, dpr: number, budget: number) {
@@ -43,6 +48,11 @@ export class RitualScene {
     this.#sparks.material.uniforms.uScale.value = Math.min(1, Math.max(.54, aspect * 1.29));
     this.#sparks.geometry.setDrawRange(0, Math.min(budget / 2, this.#sparks.geometry.getAttribute('position').count));
     if (this.#smoke) this.#smoke.material.uniforms.uDpr.value = dpr;
+    if (this.#name) {
+      this.#nameEnabled = budget > 5000;
+      this.#name.scale.setScalar(Math.min(1, Math.max(.64, aspect * 1.45)));
+      this.#name.material.uniforms.uDpr.value = dpr;
+    }
   }
 
   update({ state, elapsed, dt, reduced }: SceneFrame) {
@@ -65,6 +75,10 @@ export class RitualScene {
         this.#smoke.visible = blowing && !reduced;
         this.#smoke.material.uniforms.uTime.value = elapsed;
       }
+      if (this.#name) {
+        this.#name.visible = this.#nameEnabled && !reduced && state.wish === 'fireworks' && elapsed > 1.95 && elapsed < 4.75;
+        this.#name.material.uniforms.uTime.value = Math.max(0, elapsed - 1.95);
+      }
     } else {
       this.#open = state.letter === 'open' ? 1 : state.letter === 'opening' ? ease(elapsed / (reduced ? .34 : 2.23)) : 0;
       this.#subject.update(this.#open, t);
@@ -82,6 +96,7 @@ export class RitualScene {
   dispose() {
     this.root.removeFromParent();
     if (this.#smoke) disposeParticles(this.#smoke);
+    if (this.#name) disposeParticles(this.#name);
     disposeParticles(this.#sparks);
     this.#subject.dispose();
   }

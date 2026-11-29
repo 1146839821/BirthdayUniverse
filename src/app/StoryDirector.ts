@@ -10,6 +10,7 @@ import { CanvasExperience } from '../fallback/CanvasExperience';
 import { StoryView } from '../ui/StoryView';
 import { PhotoDialog } from '../ui/PhotoDialog';
 import { LetterView } from '../ui/LetterView';
+import { AnniversaryExtras } from '../ui/AnniversaryExtras';
 
 export class StoryDirector {
   readonly #view = new StoryView();
@@ -20,6 +21,7 @@ export class StoryDirector {
   readonly #lastAct: Act = 'letter';
   readonly #dialog: PhotoDialog;
   readonly #letter: LetterView;
+  readonly #extras: AnniversaryExtras;
   #photoIndex = 0;
   #renderer?: SceneController;
   #state = initialStory;
@@ -50,6 +52,7 @@ export class StoryDirector {
       this.#updateView();
       this.#dirty = true;
     }, signal);
+    this.#extras = new AnniversaryExtras(content, (index) => this.#dialog.open(index), (held) => this.#renderer?.hold?.(held), signal);
     this.#view.next.addEventListener('click', () => this.#act('next'), { signal });
     this.#view.back.addEventListener('click', () => this.#act('back'), { signal });
     this.#view.skip.addEventListener('click', () => this.#act('skip'), { signal });
@@ -172,9 +175,25 @@ export class StoryDirector {
 
   #updateView() {
     this.#view.render(this.#state, this.content.playback.allowSkip, this.content.recipientName, this.content.photos.length);
-    if (this.#state.act === 'heart') this.#view.next.disabled = !this.#motion.matches && this.#elapsed < 4.8;
-    if (this.#state.act === 'portrait') this.#view.next.disabled = !this.#portraitReady();
-    this.#letter.render(this.#state.act === 'letter' && this.#state.letter === 'open');
+    this.#syncControls();
+    const opened = this.#state.act === 'letter' && this.#state.letter === 'open';
+    this.#letter.render(opened);
+    this.#extras.render(this.#state.act, opened);
+  }
+
+  #syncControls() {
+    const { act, phase, wish, letter } = this.#state;
+    const settling = act !== 'intro' && this.#elapsed < .20;
+    const departing = act === 'intro' && phase === 'exiting';
+    const readyToArrive = departing && !this.content.playback.autoAdvance && this.#elapsed >= (this.#motion.matches ? .15 : 2.3);
+    const busy = (departing && !readyToArrive) ||
+      (act === 'heart' && !this.#motion.matches && this.#elapsed < 4.8) ||
+      (act === 'portrait' && !this.#portraitReady()) ||
+      (act === 'wish' && (wish === 'extinguishing' || wish === 'fireworks')) ||
+      (act === 'letter' && letter === 'opening');
+    if (this.#view.next.disabled !== (busy || settling)) this.#view.next.disabled = busy || settling;
+    if (this.#view.skip.disabled !== settling) this.#view.skip.disabled = settling;
+    if (readyToArrive && this.#view.next.textContent !== '走进回忆') this.#view.next.textContent = '走进回忆';
   }
 
   #portraitReady() {
@@ -191,9 +210,9 @@ export class StoryDirector {
   }
 
   #act(action: StoryAction) {
-    if (this.#dialog.visible) return;
-    if (action === 'next' && this.#state.act === 'heart' && !this.#motion.matches && this.#elapsed < 4.8) return;
-    if (action === 'next' && this.#state.act === 'portrait' && !this.#portraitReady()) return;
+    if (this.#dialog.visible || this.#extras.visible) return;
+    if (action === 'next' && this.#view.next.disabled) return;
+    if (action === 'skip' && (!this.content.playback.allowSkip || this.#view.skip.disabled)) return;
     if (action === 'next' && this.#state.act === 'intro' && this.#state.phase === 'exiting' && !this.content.playback.autoAdvance) {
       if (this.#elapsed >= (this.#motion.matches ? .15 : 2.3)) this.#act('arrive');
       return;
@@ -219,26 +238,22 @@ export class StoryDirector {
     const dt = this.#previous ? Math.min((now - this.#previous) / 1000, .08) : 0;
     this.#previous = now;
     this.#audio.update(dt);
-    if (!this.#dialog.visible) this.#elapsed += dt;
+    const examining = this.#dialog.visible || this.#extras.visible;
+    if (!examining) this.#elapsed += dt;
     if (this.#state.act === 'intro' && this.#state.phase === 'exiting' && this.#elapsed >= (this.#motion.matches ? .15 : 2.3)) {
       if (this.content.playback.autoAdvance) this.#act('arrive');
-      else {
-        this.#view.next.disabled = false;
-        this.#view.next.textContent = '走进回忆';
-      }
     }
-    if (this.#state.act === 'heart' && this.#view.next.disabled && (this.#motion.matches || this.#elapsed >= 4.8)) this.#view.next.disabled = false;
     if (this.#state.act === 'portrait') {
       const portrait = this.#view.world.dataset.portrait;
       if (portrait === 'revealed' || portrait === 'halo') this.#portraitHold += dt;
-      if (this.#view.next.disabled && this.#portraitReady()) this.#view.next.disabled = false;
     }
     if (this.#state.act === 'wish') {
       if (this.#state.wish === 'extinguishing' && this.#elapsed >= (this.#motion.matches ? .3 : 1.35)) this.#act('blow-done');
       else if (this.#state.wish === 'fireworks' && this.#elapsed >= (this.#motion.matches ? 1 : 5.3)) this.#act('fireworks-done');
     }
     if (this.#state.act === 'letter' && this.#state.letter === 'opening' && this.#elapsed >= (this.#motion.matches ? .4 : 2.4)) this.#act('open-done');
-    if (this.#dirty || (!this.#motion.matches && !this.#dialog.visible)) {
+    this.#syncControls();
+    if (this.#dirty || (!this.#motion.matches && !examining)) {
       try {
         this.#renderer?.render({ state: this.#state, elapsed: this.#elapsed, dt: this.#dirty && this.#motion.matches ? 0 : dt, reduced: this.#motion.matches });
       } catch (error) {
@@ -265,6 +280,7 @@ export class StoryDirector {
 
   dispose() {
     this.#dialog.close();
+    this.#extras.close();
     window.clearTimeout(this.#recoveryTimer);
     this.#lifecycle.abort();
     this.#visibility(true);

@@ -6,7 +6,7 @@ const captions = [
   '黎明之前', '星落沙丘', '山峦的回声', '月亮的另一侧', '暮色如信',
   '天幕慢慢亮起', '潮声很轻', '光沿沙丘落下', '雾中的星', '星海中的剪影',
 ];
-export const demoPhotos: Photo[] = captions.map((caption, i) => {
+export const demoPhotos: Photo[] = /* @__PURE__ */ captions.map((caption, i) => {
   const number = i === captions.length - 1 ? 'portrait' : String(i + 1).padStart(2, '0');
   return {
     id: `demo-${number}`, src: `demo/photos/${number}.jpg`, detail: `demo/photos/${number}-detail.jpg`,

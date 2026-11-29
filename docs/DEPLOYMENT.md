@@ -103,7 +103,17 @@ bash scripts/rollback-nginx.sh --host deploy@birthday.example.com \
 
 确认版本后使用 `--version birthday-01 --apply` 切换。保留至少一个已验证旧版。回滚只切换指针，随后重复第 4 和第 5 节。若 Nginx 配置本身需要回滚，先恢复经所有者批准的配置，服务器上再次运行 `nginx -t` 并 reload。
 
-## 7. 本地复验
+## 7. 故障排查
+
+| 症状 | 检查方式 |
+|---|---|
+| 页面打开，脚本或照片返回 404 | 在开发机查看 `birthday-release.json` 的 `base`。在服务器核对 `readlink /var/www/birthday/current`、子路径挂载和 Nginx worker 的目录读取权限。 |
+| 资源返回 HTML 或无法播放 | 在开发机用第 4 节命令查看状态码、MIME 和 `Content-Range`。在服务器确认生日站点使用随附 MIME 表，缺失资源走静态 404。 |
+| 资源返回 401 或反复要求登录 | 在开发机对 JSON、照片和音频分别测试有无凭据的响应。在服务器检查 Basic Auth 文件路径和权限。微信中的登录交互以两类真机结果为准。 |
+| HTTPS 证书错误或跳错站点 | 在开发机运行 `curl -Iv "$SITE"` 检查证书与跳转，在服务器运行 `nginx -t` 并确认该域名命中正确的虚拟主机和完整证书链。 |
+| 发布后页面仍使用旧资源 | 在服务器核对 `current`，在开发机检查目标响应的 `Cache-Control`，并从入口重新载入。版本异常时按第 6 节回滚。 |
+
+## 8. 本地复验
 
 开发机有 Nginx、FFmpeg、ffprobe 和 htpasswd 时，可用隔离端口和合成素材执行下述验证。可为 `NGINX_BIN` 设置本地二进制的绝对路径。
 

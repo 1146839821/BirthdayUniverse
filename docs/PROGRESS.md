@@ -9,7 +9,9 @@
 | P4 许愿与情书 | PASS |
 | P5 兼容与性能 | PASS |
 | P6 私有构建与 Nginx | PASS |
-| P7 交付回归 | 待验证 |
+| P7 本地交付回归 | PASS |
+
+真实素材、iOS 与 Android 微信真机、正式域名及证书链属于发布前人工验收，状态见 [测试报告](TEST_REPORT.md)。
 
 ## P0 工程基线
 
@@ -69,3 +71,11 @@
 - 使用工作区隔离编译的 Nginx 1.28.2，运行 `NGINX_BIN="$PWD/artifacts/nginx-local/nginx-1.28.2/objs/nginx" PW_CHANNEL=chrome npm run test:deploy`，7 项均通过，证据为 `artifacts/deployment/report.json`。
 - 验证私有主图缺失失败、合成私有预览、输出隔离、EXIF 清除和方向修正、dry run、版本冲突拒绝及回滚。`nginx -t` 及 HTTP 实测涵盖重定向目标、权限、404、gzip、缓存和安全头、MP3/M4A Range 与 MIME。Chrome 完成 `/` 与受保护 `/birthday/` 的六幕。
 - 调整了 macOS BSD sed/awk 兼容及 Nginx MIME 表内的 M4A 重复映射。本地验证采用回环地址和合成素材，TLS 证书链、真实 SSH 目标、真实公开域名与微信待所有者确认。
+
+## P7 本地交付回归
+
+- 完成纪念日计数、隐藏回忆、可选纪念日谜题及昵称文字烟花。验证手动结束开场、双击防跨幕、隐藏回忆的错误和正确输入，以及普通动态下的昵称粒子。私有构建进一步检查脚本中无演示相片 URL，两种构建均校验完整文件清单。
+- `npm ci --no-audit --no-fund`、`npm run typecheck`、`npm run lint` 通过。`npm run test:unit` 20/20 通过。`PW_WEBKIT=1 PW_CHANNEL=chrome npm run test:e2e` 21 项通过，9 项按浏览器或视口配置跳过。新增监听器观测后，`--grep 'six acts'` 的桌面和移动测试 2/2 通过。桌面三次重播后，监听注册数量、待执行动画帧和 GPU 资源保持稳定。
+- Nginx 1.28.2 部署演练再次通过全部 7 项。额外验证未列入清单的文件与目录外素材遭拒绝，受保护的 AAC 语音触发真实播放事件，三次重播均复用同一背景音乐和语音对象并暂停两者。证据见 `artifacts/deployment/report.json`。
+- `npm run build` 和 `BIRTHDAY_BASE=/birthday/ npm run build -- --outDir dist-subpath` 均通过。两套生产产物均通过 `shasum -a 256 -c SHA256SUMS`。Vite 报告渲染模块 656.10 kB，gzip 后为 176.20 kB。
+- 本地预览验证了首页和 demo 配置的 HTTP 响应。交付 20 张实际浏览器截图 `artifacts/screenshots/`，以及 140.88 秒移动视口录屏 `artifacts/performance/mobile-demo.mp4`。关键帧、性能限制及待所有者验收项见 [测试报告](TEST_REPORT.md)。本次交付采用本地 Git 提交，正式发布待另行授权。

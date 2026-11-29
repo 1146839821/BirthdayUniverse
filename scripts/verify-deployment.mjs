@@ -77,11 +77,16 @@ async function makeFixture() {
   await writeFile(resolve(fixture, 'photos/unused.txt'), 'UNREFERENCED_PRIVATE_TEST_FIXTURE');
   await writeFile(resolve(fixture, 'birthday.json'), JSON.stringify({ ...configFixture, heroPortraitId: null }));
   await assert.rejects(run('npm', ['run', 'validate:private'], { env: environment }), /heroPortraitId/);
+  await symlink(resolve(project, 'public/demo/photos/02-detail.jpg'), resolve(fixture, 'photos/out-of-tree.jpg'));
+  await writeFile(resolve(fixture, 'birthday.json'), JSON.stringify({
+    ...configFixture, photos: [{ id: 'synthetic', src: 'photos/out-of-tree.jpg' }],
+  }));
+  await assert.rejects(run('npm', ['run', 'validate:private'], { env: environment }), /素材须为本目录内的普通文件/);
   await writeFile(resolve(fixture, 'birthday.json'), JSON.stringify(configFixture));
   await run('ffmpeg', ['-nostdin', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=350:duration=2', '-c:a', 'libmp3lame', resolve(fixture, 'audio/original.mp3')]);
   await run('ffmpeg', ['-nostdin', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'aac', resolve(fixture, 'audio/original.m4a')]);
   await run('npm', ['run', 'validate:private'], { env: environment });
-  record('strict validation rejects a missing portrait and accepts a synthetic private fixture');
+  record('strict validation rejects an absent portrait and out-of-tree media, and accepts a synthetic private fixture');
 }
 
 async function checkPrivateDev() {
@@ -111,6 +116,9 @@ async function build() {
   assert.match(publicConfig, /"demo": true/);
   assert.doesNotMatch(await readFile(resolve(demo, 'SHA256SUMS'), 'utf8'), /media\/|original|private\//);
   assert.doesNotMatch(await readFile(resolve(privateStatic, 'SHA256SUMS'), 'utf8'), /(^| )demo\/|unused|original|private\//m);
+  for (const script of (await readdir(resolve(privateStatic, 'assets'))).filter((file) => file.endsWith('.js'))) {
+    assert.doesNotMatch(await readFile(resolve(privateStatic, 'assets', script), 'utf8'), /demo\/photos\//);
+  }
   const output = JSON.parse(await readFile(resolve(privateStatic, 'birthday.json'), 'utf8'));
   const thumb = await sharp(resolve(privateStatic, output.photos[0].src)).metadata();
   const detail = await sharp(resolve(privateStatic, output.photos[0].detail)).metadata();
@@ -130,6 +138,10 @@ async function prepareRoot(name) {
 
 async function exerciseReleases(root, secondaryRoot) {
   const script = ['scripts/deploy-nginx.sh', '--local', '--root', root, '--artifact', demo];
+  const surplus = resolve(demo, 'unlisted.bak');
+  await writeFile(surplus, 'UNLISTED_FILE_TEST_FIXTURE');
+  await assert.rejects(run('bash', [...script, '--version', 'first']), /Bundle inventory differs/);
+  await rm(surplus);
   await run('bash', [...script, '--version', 'first']);
   assert.deepEqual(await readdir(resolve(root, 'releases')), []);
   await run('bash', [...script, '--version', 'first', '--apply']);
@@ -229,11 +241,22 @@ async function browserJourney(url, credentials) {
   page.on('pageerror', (error) => failures.push(error.message));
   page.on('request', (request) => requests.push(request.url()));
   page.on('response', (response) => { if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`); });
+  if (credentials) await page.addInitScript(() => {
+    const create = window.Audio;
+    window.testAudio = [];
+    window.Audio = function (...args) {
+      const element = new create(...args);
+      window.testAudio.push(element);
+      element.addEventListener('playing', () => { document.documentElement.dataset.testPlaying = element.currentSrc; });
+      return element;
+    };
+  });
   try {
     await page.goto(url);
     await page.locator('#world[data-renderer]').waitFor({ timeout: 30_000 });
     const named = (name) => page.getByRole('button', { name, exact: true });
     await named('开启惊喜').click();
+    if (credentials) await page.locator('html[data-test-playing$="/media/audio/bgm.mp3"]').waitFor();
     await named('查看照片').click();
     await page.getByRole('dialog').getByRole('img').waitFor();
     await named('关闭照片').click();
@@ -244,6 +267,34 @@ async function browserJourney(url, credentials) {
     await named('还有一份礼物').click();
     await named('打开你的礼物').click();
     await named('再看一次').waitFor();
+    if (credentials) {
+      const aacSupported = await page.evaluate(() => !!document.createElement('audio').canPlayType('audio/mp4; codecs="mp4a.40.2"'));
+      if (aacSupported) {
+        await named('听语音祝福').click();
+        await page.locator('html[data-test-playing$="/media/audio/voice.m4a"]').waitFor();
+        evidence.voice = 'Protected AAC voice reached its real playing event.';
+      }
+      await named('再看一次').click();
+      await named('开启音乐').waitFor();
+      for (let retry = 0; retry < 3; retry++) {
+        assert.deepEqual(await page.evaluate(() => window.testAudio.map((audio) => audio.paused)), [true, true]);
+        await page.evaluate(() => { delete document.documentElement.dataset.testPlaying; });
+        await named('开启惊喜').click();
+        await page.locator('html[data-test-playing$="/media/audio/bgm.mp3"]').waitFor();
+        assert.deepEqual(await page.evaluate(() => window.testAudio.map((audio) => audio.paused)), [false, true]);
+        if (retry < 2) {
+          await named('继续前行').click();
+          await named('收下我的心意').click();
+          await named('为你点亮生日星光').click({ timeout: 30_000 });
+          await named('许愿并吹灭蜡烛').click();
+          await named('还有一份礼物').click();
+          await named('打开你的礼物').click();
+          await named('再看一次').click();
+          await named('开启音乐').waitFor();
+        }
+      }
+      evidence.replayAudio = 'Three replays reused one background track and one voice track; both paused on reset.';
+    }
     assert.deepEqual(failures, []);
     assert(requests.every((entry) => entry.startsWith(url)));
     if (credentials) assert(requests.some((entry) => entry.includes('media/audio/bgm.mp3')));

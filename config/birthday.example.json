@@ -12,6 +12,6 @@
   "audio": { "bgm": null, "voice": null, "bgmVolume": 0.45, "voiceVolume": 1 },
   "letter": { "title": "迟到两三天的拥抱", "paragraphs": [], "signature": "" },
   "wish": { "candleCount": 5 },
-  "features": { "anniversaryCounter": false, "hiddenMemory": false, "anniversaryPuzzle": false },
+  "features": { "anniversaryCounter": false, "hiddenMemory": false, "hiddenMemoryPhotoId": null, "anniversaryPuzzle": false, "nicknameFireworks": true },
   "playback": { "autoAdvance": true, "allowSkip": true }
 }

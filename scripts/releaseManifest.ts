@@ -23,7 +23,7 @@ export function releaseManifest(mode: 'demo' | 'private'): Plugin {
       const out = resolve(config.root, config.build.outDir);
       copyFileSync(resolve(config.root, 'node_modules/three/LICENSE'), resolve(out, 'THREE-LICENSE.txt'));
       writeFileSync(resolve(out, 'birthday-release.json'), JSON.stringify({
-        mode, base: config.base, testBuild: process.env.VITE_E2E === '1',
+        mode, base: config.base, testBuild: config.env.VITE_E2E === '1',
       }, null, 2) + '\n');
       const lines = files(out).map((file) => [relative(out, file).split(sep).join('/'), file]);
       const checksums = lines.filter(([name]) => name !== 'SHA256SUMS').sort(([a], [b]) => a.localeCompare(b))
