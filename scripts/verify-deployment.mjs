@@ -92,7 +92,9 @@ async function makeFixture() {
 async function checkPrivateDev() {
   const devPort = await port();
   const url = `http://127.0.0.1:${devPort}`;
-  const dev = spawn(process.execPath, ['scripts/private-content.mjs', 'dev', '--port', String(devPort), '--strictPort'], { env: environment, stdio: 'ignore' });
+  const dev = spawn(process.execPath, [
+    'scripts/private-content.mjs', 'dev', '--port', String(devPort), '--strictPort', '--bypass-lock',
+  ], { env: environment, stdio: 'ignore' });
   const done = once(dev, 'exit');
   try {
     await waitForUrl(`${url}/birthday.json`);
@@ -236,6 +238,8 @@ async function startNginx(root, secondaryRoot) {
 
 async function browserJourney(url, credentials) {
   const page = await browser.newPage({ reducedMotion: 'reduce', httpCredentials: credentials });
+  // The first cake draw can block input dispatch while headless WebGL compiles its materials.
+  const enterWish = () => page.getByRole('button', { name: '为你点亮生日星光', exact: true }).click({ timeout: 90_000 });
   const failures = [];
   const requests = [];
   page.on('pageerror', (error) => failures.push(error.message));
@@ -262,7 +266,7 @@ async function browserJourney(url, credentials) {
     await named('关闭照片').click();
     await named('继续前行').click();
     await named('收下我的心意').click();
-    await named('为你点亮生日星光').click({ timeout: 30_000 });
+    await enterWish();
     await named('许愿并吹灭蜡烛').click();
     await named('还有一份礼物').click();
     await named('打开你的礼物').click();
@@ -285,7 +289,7 @@ async function browserJourney(url, credentials) {
         if (retry < 2) {
           await named('继续前行').click();
           await named('收下我的心意').click();
-          await named('为你点亮生日星光').click({ timeout: 30_000 });
+          await enterWish();
           await named('许愿并吹灭蜡烛').click();
           await named('还有一份礼物').click();
           await named('打开你的礼物').click();
