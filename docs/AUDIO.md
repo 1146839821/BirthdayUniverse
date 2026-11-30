@@ -13,4 +13,4 @@ ffmpeg -y -hide_banner -loglevel error \
 cp public/demo/birthday-music-box.mp3 private/audio/birthday-music-box.mp3
 ```
 
-`audio.bgm` 在“开启惊喜”的用户点击中启动。浏览器拒绝播放时，顶部音乐按钮会显示“重试音乐”，不会阻塞剧情。正式发布前，把 `private/audio/birthday-music-box.mp3` 替换为本人录制或已获授权的音频，并执行私有构建校验。
+页面加载后会先尝试自动播放 `audio.bgm`。浏览器或微信拦截自动播放时，顶部音乐按钮会显示开启或重试状态，点击后即可播放，再次点击可以暂停或继续，不会阻塞剧情。正式发布前，把 `private/audio/birthday-music-box.mp3` 替换为本人录制或已获授权的音频，并执行私有构建校验。

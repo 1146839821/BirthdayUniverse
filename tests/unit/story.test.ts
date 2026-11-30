@@ -34,7 +34,7 @@ test('device quality waits for sustained slow frames and respects overrides', ()
   expect(low.exhausted).toBe(true);
 });
 
-test('music begins in the gesture, rejects cleanly and can be retried', async () => {
+test('music can start automatically, rejects cleanly and can be retried', async () => {
   const play = vi.fn().mockRejectedValueOnce(new Error('Autoplay rejected')).mockResolvedValue(undefined);
   const pause = vi.fn();
   const create = () => ({ play, pause, addEventListener: vi.fn() }) as unknown as HTMLAudioElement;

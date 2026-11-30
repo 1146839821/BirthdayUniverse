@@ -89,5 +89,5 @@
 ## P7 后续音乐修订
 
 - 本地生成八音盒版《生日快乐》铃声，接入演示配置和当前私有预览配置。播放仍由“开启惊喜”的用户点击触发，顶部按钮支持暂停、重试和静音状态。
-- 私有预览实际播放 `media/audio/bgm.mp3`，服务器返回 `audio/mpeg`。Chrome 移动视口验证了点击后进入播放、再次点击进入暂停。`npm run typecheck`、`npm run lint`、`npm run test:unit` 24/24、`npm run build` 及开场故障回归通过。
+- 私有预览加载后会自动尝试播放 `media/audio/bgm.mp3`，服务器返回 `audio/mpeg`。Chrome 移动视口验证了自动播放状态和按钮暂停，浏览器拦截时仍可手动重试。`npm run typecheck`、`npm run lint`、`npm run test:unit` 24/24、`npm run build` 及开场故障回归通过。
 - 音频文件及替换命令记录在 [AUDIO.md](AUDIO.md)。微信 iOS 与 Android 真机的音量和后台恢复仍属于发布前人工验收。

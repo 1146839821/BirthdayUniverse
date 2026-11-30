@@ -92,6 +92,7 @@ export class StoryDirector {
     this.#updateView();
     this.#resize();
     this.#visibility(document.hidden);
+    if (!document.hidden) this.#audio.start();
     this.#schedule();
     void this.#mountWebGl();
   }

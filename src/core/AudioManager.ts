@@ -63,7 +63,10 @@ export class AudioManager {
   }
 
   start() {
-    if (this.#started) return;
+    if (this.#started) {
+      if (this.state === 'blocked') this.play();
+      return;
+    }
     this.#started = true;
     this.play();
   }

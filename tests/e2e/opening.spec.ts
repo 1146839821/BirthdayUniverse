@@ -52,7 +52,9 @@ test('WebGL2 absence and rejected audio preserve the opening', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('#world')).toHaveAttribute('data-renderer', 'canvas');
-  await expect(page.getByRole('button', { name: '开启音乐' })).toBeVisible();
+  const sound = page.locator('#sound');
+  await expect(sound).toBeVisible();
+  await expect.poll(async () => sound.textContent()).toMatch(/开启音乐|重试音乐|暂停音乐/);
   await page.getByRole('button', { name: '开启惊喜' }).click();
   await expect(page.getByRole('button', { name: '重试音乐' })).toBeVisible();
   await expect(page.locator('body')).toHaveAttribute('data-act', 'memories');
