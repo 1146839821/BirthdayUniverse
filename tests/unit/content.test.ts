@@ -46,4 +46,12 @@ describe('content', () => {
     expect(parseContent({ schemaVersion: 1, portraitMode: 'photo' }).portraitMode).toBe('photo');
     expect(() => parseContent({ schemaVersion: 1, portraitMode: 'other' })).toThrow();
   });
+
+  it('can assign a dedicated portrait without inserting it into the album', () => {
+    const portraitPhoto = { id: 'portrait', src: 'photos/portrait.jpg' };
+    expect(parseContent({ schemaVersion: 1, portraitPhoto, photos: [] })).toMatchObject({
+      photos: [], portraitPhoto, heroPortraitId: null,
+    });
+    expect(() => parseContent({ schemaVersion: 1, portraitPhoto: { ...portraitPhoto, src: '../portrait.jpg' } })).toThrow();
+  });
 });

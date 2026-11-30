@@ -3,12 +3,16 @@ import { demoPhotos } from '../config/demoContent';
 
 export async function loadContent() {
   const abort = new AbortController();
-  const timer = window.setTimeout(() => abort.abort(), 1800);
+  const timer = window.setTimeout(() => abort.abort(), import.meta.env.DEV ? 8_000 : 1800);
   try {
     const response = await fetch(assetUrl('birthday.json'), { signal: abort.signal });
     if (!response.ok) throw new Error(`配置请求失败 (${response.status})`);
     const raw: unknown = await response.json();
     const content = parseContent(raw);
+    if (import.meta.env.DEV && import.meta.env.MODE === 'private' && typeof raw === 'object' && raw !== null &&
+      'previewDemoAlbum' in raw && raw.previewDemoAlbum === true) {
+      return { ...content, photos: [...demoPhotos] };
+    }
     if (import.meta.env.MODE !== 'private' && typeof raw === 'object' && raw !== null && 'demo' in raw && raw.demo === true) {
       return { ...content, photos: demoPhotos, heroPortraitId: 'demo-portrait' };
     }
@@ -22,6 +26,8 @@ export async function loadContent() {
 
 export class AssetManager {
   #images = new Map<string, Promise<HTMLImageElement | null>>();
+
+  constructor(private readonly localUrls?: ReadonlyMap<string, string>) {}
 
   image(path: string): Promise<HTMLImageElement | null> {
     const existing = this.#images.get(path);
@@ -41,10 +47,11 @@ export class AssetManager {
           finish(loaded ? image : null, !loaded);
         }, 10_000);
         image.decoding = 'async';
-        image.crossOrigin = 'anonymous';
+        const localUrl = this.localUrls?.get(path);
+        if (!localUrl) image.crossOrigin = 'anonymous';
         image.onload = () => finish(image.naturalWidth ? image : null);
         image.onerror = () => finish(null);
-        image.src = assetUrl(path);
+        image.src = localUrl ?? assetUrl(path);
       };
       load(true);
     });

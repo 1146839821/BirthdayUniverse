@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -51,7 +51,9 @@ async function prepare(stage) {
   const raw = JSON.parse(await readFile(configFile, 'utf8'));
   if (raw?.demo) throw new Error('私有配置不能启用 demo。');
   const content = parseContent(raw);
-  if (!content.photos.length || !content.heroPortraitId) throw new Error('私有构建需要有效的相册和 heroPortraitId。');
+  if (!content.portraitPhoto && !content.heroPortraitId) throw new Error('私有构建需要 portraitPhoto 或有效的 heroPortraitId。');
+  const previewDemoAlbum = operation === 'dev' && !content.photos.length;
+  if (!content.photos.length && !previewDemoAlbum) throw new Error('请在 photos 中添加正式相册照片，再生成私有版本。');
   const stats = [];
 
   const fileOf = async (path, folder) => {
@@ -89,8 +91,9 @@ async function prepare(stage) {
   }
   await mkdir(resolve(stage, 'media/photos'), { recursive: true });
   await mkdir(resolve(stage, 'media/audio'), { recursive: true });
-  for (const [index, photo] of content.photos.entries()) {
-    const number = String(index + 1).padStart(3, '0');
+  const pictures = content.portraitPhoto ? [...content.photos, content.portraitPhoto] : content.photos;
+  for (const [index, photo] of pictures.entries()) {
+    const number = photo === content.portraitPhoto ? 'portrait' : String(index + 1).padStart(3, '0');
     const original = photo.src;
     try {
       photo.src = await optimize(original, number, 'thumb', 800);
@@ -102,10 +105,11 @@ async function prepare(stage) {
   content.audio.bgm = await audio(content.audio.bgm, 'bgm');
   content.audio.voice = await audio(content.audio.voice, 'voice');
   await copyFile(resolve(root, 'public/favicon.svg'), resolve(stage, 'favicon.svg'));
-  await writeFile(resolve(stage, 'birthday.json'), JSON.stringify(content, null, 2) + '\n');
+  if (previewDemoAlbum) await cp(resolve(root, 'public/demo/photos'), resolve(stage, 'demo/photos'), { recursive: true });
+  await writeFile(resolve(stage, 'birthday.json'), JSON.stringify(previewDemoAlbum ? { ...content, previewDemoAlbum } : content, null, 2) + '\n');
   console.table(stats);
   const bytes = stats.reduce((sum, asset) => sum + asset.bytes, 0);
-  console.log(`已校验 ${content.photos.length} 张相片，${stats.length} 个媒体文件，合计 ${bytes} 字节。`);
+  console.log(`已校验 ${pictures.length} 张相片，${stats.length} 个媒体文件，合计 ${bytes} 字节。`);
   if (bytes > 14_000_000) console.warn('媒体超过约 14 MB，请检查真机网络与磁盘预算。');
 }
 
@@ -122,7 +126,8 @@ try {
         throw new Error('私有预览绑定 127.0.0.1，请使用 --port 调整端口。');
       }
       await run(process.execPath, [vite, ...args, '--mode', 'private', ...extraArguments], {
-        cwd: root, stdio: 'inherit', env: { ...process.env, BIRTHDAY_PRIVATE_PUBLIC: stage },
+        cwd: root, stdio: 'inherit',
+        env: { ...process.env, NODE_ENV: operation === 'build' ? 'production' : 'development', BIRTHDAY_PRIVATE_PUBLIC: stage },
       });
     }
   } finally {

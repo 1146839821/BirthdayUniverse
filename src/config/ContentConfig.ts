@@ -20,6 +20,7 @@ export interface ContentConfig {
   timezone: string;
   returnMessage: string;
   photos: Photo[];
+  portraitPhoto: Photo | null;
   heroPortraitId: string | null;
   portraitMode: 'particles' | 'photo';
   audio: { bgm: string | null; voice: string | null; bgmVolume: number; voiceVolume: number };
@@ -69,6 +70,19 @@ function path(value: unknown): string | null {
   return value;
 }
 
+function parsePhoto(row: unknown): Photo {
+  const item = object(row);
+  const id = text(item.id);
+  const src = path(item.src);
+  if (!id || !src) throw new Error('照片须提供 id 和 src');
+  const focus = object(item.focus ?? {});
+  return {
+    id, src, detail: path(item.detail) ?? undefined, date: isDate(item.date) ? item.date : null,
+    caption: text(item.caption), alt: text(item.alt, '回忆照片'),
+    focus: { x: number(focus.x, 0.5), y: number(focus.y, 0.5) },
+  };
+}
+
 export function parseContent(raw: unknown): ContentConfig {
   const input = object(raw);
   if (input.schemaVersion !== 1) throw new Error('配置版本须为 1');
@@ -82,18 +96,8 @@ export function parseContent(raw: unknown): ContentConfig {
   const rows = input.photos ?? [];
   const paragraphs = letter.paragraphs ?? [];
   if (!Array.isArray(rows) || !Array.isArray(paragraphs)) throw new Error('照片与情书段落须为数组');
-  const photos: Photo[] = rows.map((row) => {
-    const item = object(row);
-    const id = text(item.id);
-    const src = path(item.src);
-    if (!id || !src) throw new Error('照片须提供 id 和 src');
-    const focus = object(item.focus ?? {});
-    return {
-      id, src, detail: path(item.detail) ?? undefined, date: isDate(item.date) ? item.date : null,
-      caption: text(item.caption), alt: text(item.alt, '回忆照片'),
-      focus: { x: number(focus.x, 0.5), y: number(focus.y, 0.5) },
-    };
-  });
+  const photos = rows.map(parsePhoto);
+  const portraitPhoto = input.portraitPhoto == null ? null : parsePhoto(input.portraitPhoto);
   const ids = new Set(photos.map((photo) => photo.id));
   if (ids.size !== photos.length) throw new Error('照片 id 重复');
   const heroPortraitId = input.heroPortraitId == null ? null : text(input.heroPortraitId);
@@ -107,7 +111,7 @@ export function parseContent(raw: unknown): ContentConfig {
   const numberCandle = wish.numberCandle === null ? null : number(wish.numberCandle, example.wish.numberCandle, 0, 99);
   if (numberCandle !== null && !Number.isInteger(numberCandle)) throw new Error('数字蜡烛须为 0–99 的整数或 null');
   return {
-    schemaVersion: 1, timezone, photos, heroPortraitId, portraitMode,
+    schemaVersion: 1, timezone, photos, portraitPhoto, heroPortraitId, portraitMode,
     siteTitle: text(input.siteTitle, example.siteTitle),
     recipientName: text(input.recipientName, example.recipientName),
     senderName: text(input.senderName),

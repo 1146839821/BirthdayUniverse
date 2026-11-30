@@ -42,7 +42,7 @@ export class PortraitScene {
     }
     window.setTimeout(() => {
       if (this.#abort.signal.aborted) return;
-      void resolvePortrait(content.photos, content.heroPortraitId, this.assets, this.#abort.signal).then((result) => {
+      void resolvePortrait(content.photos, content.heroPortraitId, this.assets, this.#abort.signal, content.portraitPhoto).then((result) => {
         if (this.#abort.signal.aborted) return;
         this.#resolved = result;
         if (result) {

@@ -18,7 +18,8 @@ cp -n config/birthday.example.json private/birthday.json
 | `returnMessage` | 默认情书中的返程那句话，可按实际情况修改。 |
 | `photos` | 每个 `id` 唯一，`src` 为 `photos/` 中的文件。`detail` 可写单独高清源。`date` 和 `caption` 可空，`alt` 用于描述图像。 |
 | `focus` | `{ "x": 0.5, "y": 0.5 }` 从左上角计，范围 0–1。相册小相框按此裁切，详情与肖像保留整图。 |
-| `heroPortraitId` | 填相册中一项的 `id`，是私有构建的必填项。 |
+| `portraitPhoto` | 单独指定第 4 幕的照片，沿用 `photos` 条目的写法。这张图只用于肖像幕。 |
+| `heroPortraitId` | 可从相册中选一项作主肖像。已填写 `portraitPhoto` 时优先使用该条目。私有构建要求提供其中一种。 |
 | `audio.bgm` / `audio.voice` | 可空。使用 `audio/` 内由本人录制或已获授权的 `.mp3` 或 `.m4a`。填了音频时，本地需有 FFmpeg 和 ffprobe。 |
 | `audio.bgmVolume` / `audio.voiceVolume` | 0–1。录音播放期间会压低背景音乐。iOS 音量由设备控制时使用临时静音。 |
 | `letter.title` / `letter.paragraphs` | `paragraphs` 为逐段文本数组。空数组使用项目默认十段情书。可使用中文标点和换行。 |
@@ -46,6 +47,8 @@ cp -n config/birthday.example.json private/birthday.json
 ```
 
 建议挑选 20–40 张相片。支持 JPEG、PNG、WebP、AVIF 原图，HEIC/HEIF 需要先在本地转换。构建导出最长边不超过 800/1600 px 的两套图，自动修正方向并去除 EXIF、GPS 等非必需元数据。透明图输出 WebP。音频重新封装为已检验的 MP3 或 M4A，去掉原文件元数据和封面。
+
+本机开发预览的开场有「选择我的照片」，可一次选择最多 40 张，用于本次相册和爱心。浏览器在本机读取，刷新会回到配置中的相册。私有预览尚未配置相册时，先展示演示相册。正式私有构建需要在 `photos` 中配置实际相册，保留独立肖像条目即可。
 
 ```sh
 npm run validate:private

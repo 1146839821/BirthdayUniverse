@@ -7,7 +7,7 @@ import type { Photo } from '../config/ContentConfig';
 import type { AssetManager } from '../core/AssetManager';
 import type { SceneFrame } from '../core/SceneController';
 import { createHeartParticles } from '../effects/HeartParticles';
-import { heartPerimeter } from '../effects/heartShape';
+import { heartPhotoSlots } from '../effects/heartShape';
 
 const faceWidth = 1.42;
 const faceHeight = 1.72;
@@ -60,6 +60,7 @@ function photoMap(image: HTMLImageElement, { focus }: Photo) {
 export class MemorySpace {
   readonly root = new Group();
   readonly #frames: Frame[] = [];
+  readonly #heartSlots;
   readonly #faces: Frame['photo'][] = [];
   readonly #frameGeometry = new BoxGeometry(1.57, 2.01, .075);
   readonly #frameMaterial = new MeshBasicMaterial({ color: '#f4d8d7' });
@@ -83,6 +84,7 @@ export class MemorySpace {
     private readonly assets: AssetManager,
     private readonly changed: () => void,
   ) {
+    this.#heartSlots = new Map(heartPhotoSlots(photos.length).map((slot) => [slot.index, slot]));
     this.root.add(this.#heart);
     for (const [index] of photos.entries()) {
       const group = new Group();
@@ -118,6 +120,7 @@ export class MemorySpace {
   }
 
   get counts() { return `${this.#loaded}/${this.#frames.length}`; }
+  get heartPhotoCount() { return this.#act === 'heart' ? this.#heartSlots.size : 0; }
 
   resize(particles: number, dpr: number) {
     this.#heart.geometry.setDrawRange(0, Math.min(49_000, particles));
@@ -160,23 +163,19 @@ export class MemorySpace {
       const morph = reduced ? 1 : smooth(clamp((elapsed - .72) / 4.2));
       const scatter = reduced ? 1 : smooth(clamp(elapsed / .92));
       const yaw = reduced ? -.20 : Math.sin(elapsed * .39) * .35 - .12;
-      const outer = Math.min(10, count);
       for (const [index, frame] of this.#frames.entries()) {
         if (newAct) {
           if (this.#act === 'memories') frame.from.copy(frame.group.position);
           else this.#memoryPoint(index, frame.from);
         }
-        const slot = Math.floor(index * outer / count);
-        const keep = Math.ceil(slot * count / outer) === index;
-        const offset = (slot + .44) / outer;
-        const t = offset * Math.PI * 2;
-        const outline = heartPerimeter(offset);
-        frame.group.visible = keep || morph < .93;
-        const x = outline.x * 3.55, z = .62 + Math.cos(t * 2) * .34;
-        this.#target.set(x * Math.cos(yaw) + z * Math.sin(yaw), outline.y * 3.55, z * Math.cos(yaw) - x * Math.sin(yaw));
+        const slot = this.#heartSlots.get(index);
+        frame.group.visible = Boolean(slot) || morph < .93;
+        const x = (slot?.x ?? 0) * 3.55;
+        const z = .67 + Math.cos((slot?.fraction ?? 0) * Math.PI * 4) * .18;
+        this.#target.set(x * Math.cos(yaw) + z * Math.sin(yaw), (slot?.y ?? 0) * 3.55, z * Math.cos(yaw) - x * Math.sin(yaw));
         frame.group.position.copy(frame.from).lerp(frame.scatter, scatter).lerp(this.#target, morph);
-        frame.group.rotation.set(0, yaw + outline.x * .12, -.15 * outline.x);
-        frame.group.scale.setScalar(1 - morph * (keep ? .64 : .99));
+        frame.group.rotation.set(0, yaw + (slot?.x ?? 0) * .12, -.19 * (slot?.x ?? 0));
+        frame.group.scale.setScalar(1 - morph * (1 - (slot?.scale ?? .01)));
       }
       this.#heart.rotation.y = yaw;
       this.#heart.material.uniforms.uTime.value = reduced ? 0 : elapsed;

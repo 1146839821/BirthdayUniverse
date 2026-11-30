@@ -33,13 +33,13 @@ export class StoryView {
   readonly #title = element('title');
   readonly #description = element('description');
   readonly #progress = element('progress');
-  readonly #ticks = acts.map(() => {
-    const mark = document.createElement('span');
-    mark.setAttribute('aria-hidden', 'true');
-    this.#progress.append(mark);
-    return mark;
-  });
+  readonly #ticks = acts.map(() => document.createElement('span'));
   #lastAct?: Act;
+
+  constructor() {
+    this.#ticks.forEach((mark) => mark.setAttribute('aria-hidden', 'true'));
+    this.#progress.replaceChildren(...this.#ticks);
+  }
 
   render(state: StoryState, allowSkip: boolean, recipient: string, photoCount: number) {
     const content = chapters[state.act];

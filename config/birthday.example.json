@@ -8,6 +8,7 @@
   "timezone": "Asia/Shanghai",
   "returnMessage": "再等我两三天，我就回来啦。",
   "photos": [],
+  "portraitPhoto": null,
   "heroPortraitId": null,
   "portraitMode": "particles",
   "audio": { "bgm": null, "voice": null, "bgmVolume": 0.45, "voiceVolume": 1 },

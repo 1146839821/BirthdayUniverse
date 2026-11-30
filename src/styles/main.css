@@ -65,6 +65,7 @@ body[data-act="wish"][data-wish="extinguishing"] :is(#wish-sky, #wish-clouds) { 
 #world canvas { pointer-events: none; }
 .static-portrait { position: absolute; left: 50%; top: 37%; transform: translate(-50%, -50%); width: min(75%, 660px); height: 51%; object-fit: contain; }
 .static-memory { height: min(38%, 350px); }
+body[data-act="portrait"] #world { overflow: hidden; }
 .portrait-photo {
   position: absolute; z-index: 1; top: 37%; left: 50%; transform: translate(-50%, -50%);
   margin: 0; padding: 5px; border: 1px solid #e9bfdba0; border-radius: 8px;
@@ -74,7 +75,35 @@ body[data-act="wish"][data-wish="extinguishing"] :is(#wish-sky, #wish-clouds) { 
   display: block; width: auto; height: auto; border-radius: 4px;
   max-width: min(76vw, 630px); max-height: min(59vh, 660px); max-height: min(59dvh, 660px);
 }
-.frame-starlight { position: absolute; inset: 0; pointer-events: none; }
+.frame-starlight { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+.frame-orbit {
+  position: absolute; display: block; width: clamp(34px, 10vw, 112px); height: 58%;
+  border-radius: 50%;
+}
+.frame-orbit::before, .frame-orbit::after {
+  content: ""; position: absolute; border-radius: inherit; inset: -6px;
+}
+.frame-orbit-left {
+  right: calc(100% - 15px); top: 27%; transform: rotate(5deg);
+  border-left: 1px solid #f9bbd372;
+  background: radial-gradient(ellipse at 82% 52%, #d67ba947, transparent 71%);
+}
+.frame-orbit-right {
+  left: calc(100% - 13px); top: 16%; transform: rotate(-5deg);
+  border-right: 1px solid #f6c3e896;
+  background: radial-gradient(ellipse at 14% 50%, #ac8cee45, transparent 69%);
+}
+.frame-orbit-left::before { border-left: 1px solid #dba9ec4d; transform: rotate(-9deg) scale(.90, .82); }
+.frame-orbit-right::before { border-right: 1px solid #daa0bc60; transform: rotate(10deg) scale(.86, .82); }
+.frame-orbit-left::after { inset: 25% 22% 14% 0; background: radial-gradient(ellipse, #eb9ec52f, transparent 68%); }
+.frame-orbit-right::after { inset: 12% 0 32% 22%; background: radial-gradient(ellipse, #ad93ff35, transparent 68%); }
+.frame-orbit-below {
+  top: calc(100% - 11px); left: -6%; width: 112%; height: 43px;
+  border-bottom: 1px solid #e7add07a;
+  background: radial-gradient(ellipse at 50% 74%, #ffcfaf53, #bc75b229 37%, transparent 70%);
+}
+.frame-orbit-below::before { inset: -4px 12% -8px; border-bottom: 1px solid #cfa3e35e; }
+.frame-orbit-below::after { inset: 14px 24% -15px; background: radial-gradient(ellipse, #ebbba829, transparent 72%); }
 .frame-star {
   position: absolute; left: var(--x); top: var(--y); width: var(--size); height: var(--size);
   transform: translate(-50%, -50%); border-radius: 50%; opacity: .72;
@@ -87,6 +116,7 @@ body[data-act="wish"][data-wish="extinguishing"] :is(#wish-sky, #wish-clouds) { 
     radial-gradient(ellipse 11% 50%, #fff5dd 5%, #ffc9e28c 45%, transparent 100%),
     radial-gradient(circle closest-side, #f6b2df9c, transparent 96%);
 }
+.frame-star.twinkle { filter: drop-shadow(0 0 4px #f4a9d8); }
 @media (prefers-reduced-motion: no-preference) {
   .portrait-photo { animation: portrait-photo-in 440ms ease-out both; }
   .frame-star.twinkle { animation: frame-star-twinkle 5.8s ease-in-out var(--delay, 0s) infinite; }
@@ -99,6 +129,12 @@ body[data-act="wish"][data-wish="extinguishing"] :is(#wish-sky, #wish-clouds) { 
     max-height: clamp(26vh, calc(100vh - 206px), 46vh);
     max-height: clamp(26dvh, calc(100dvh - 206px), 46dvh);
   }
+  .frame-orbit-below { height: 32px; }
+}
+@media (max-width: 410px) {
+  .portrait-photo img { max-width: min(76vw, calc(100vw - 86px)); }
+  .frame-orbit { max-width: 34px; }
+  .frame-orbit-below { max-width: none; }
 }
 #world[data-renderer="static"]::before {
   position: absolute;
@@ -176,6 +212,10 @@ h1:focus { outline: none; }
 h1, #description { overflow-wrap: anywhere; }
 #description { color: var(--muted); font-size: 14px; max-width: 540px; margin: 0 auto 22px; text-wrap: pretty; }
 .actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.local-album-picker { display: none; }
+body[data-act="intro"][data-phase="idle"] .local-album-picker { display: block; margin-bottom: 12px; }
+.local-album-picker p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.local-album-picker button { font-size: 13px; }
 button {
   pointer-events: auto;
   min-width: 44px;

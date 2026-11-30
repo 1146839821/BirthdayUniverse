@@ -33,6 +33,15 @@ export function heartPerimeter(fraction: number) {
   return atFraction(arc, fraction);
 }
 
+export function heartPhotoSlots(photoCount: number) {
+  const count = Math.min(photoCount, 40);
+  const scale = Math.min(.43, 8.4 / Math.max(count, 1));
+  return Array.from({ length: count }, (_, slot) => {
+    const fraction = (slot + .34) / count;
+    return { index: Math.floor(slot * photoCount / count), fraction, scale, ...heartPerimeter(fraction) };
+  });
+}
+
 export function heartPointCloud(count: number, seed = 4108) {
   const random = randomFrom(seed);
   const targets = new Float32Array(count * 3);

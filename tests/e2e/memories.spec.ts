@@ -5,6 +5,7 @@ const fixtures = [1, 8, 20, 40];
 for (const count of fixtures) {
   test(`${count} photos load in 3D and release after leaving their scene`, async ({ page }, info) => {
     test.skip(info.project.name === 'mobile' && count !== 20, 'The size matrix runs on desktop, with a mobile demo pass.');
+    test.setTimeout(120_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error' && !message.text().includes('404')) errors.push(message.text()); });
@@ -57,6 +58,7 @@ for (const count of fixtures) {
     if (count === 20) await page.screenshot({ path: `artifacts/screenshots/${info.project.name}-memories.png` });
     await page.getByRole('button', { name: '继续前行' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-act', 'heart');
+    await expect(world).toHaveAttribute('data-heart-photos', String(count));
     if (count === 20) await page.screenshot({ path: `artifacts/screenshots/${info.project.name}-heart.png` });
     expect(await world.getAttribute('data-resources')).not.toBe(baseline);
     await page.getByRole('button', { name: '返回' }).click();

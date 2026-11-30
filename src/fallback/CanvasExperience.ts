@@ -4,6 +4,7 @@ import { heartOutline } from '../effects/heartShape';
 import type { ContentConfig } from '../config/ContentConfig';
 import type { AssetManager } from '../core/AssetManager';
 import { CanvasPortrait } from './CanvasPortrait';
+import { CanvasHeartPhotos } from './CanvasHeartPhotos';
 import { drawCanvasRitual } from './CanvasRitual';
 
 export class CanvasExperience implements SceneController {
@@ -20,6 +21,7 @@ export class CanvasExperience implements SceneController {
   #image?: HTMLImageElement | null;
   #disposed = false;
   #portrait?: CanvasPortrait;
+  #heartPhotos?: CanvasHeartPhotos;
   #drag = 0;
   #staticImage?: HTMLImageElement;
   readonly #heart;
@@ -72,7 +74,10 @@ export class CanvasExperience implements SceneController {
       if (this.#staticImage) this.#staticImage.hidden = true;
       this.#portrait?.dispose();
       this.#portrait = undefined;
+      this.#heartPhotos?.dispose();
+      this.#heartPhotos = undefined;
       if (this.#act === 'memories') this.select(this.#index);
+      if (this.#act === 'heart' && ctx) this.#heartPhotos = new CanvasHeartPhotos(this.photos, this.assets, this.changed);
       if (this.#act === 'portrait') this.#portrait = new CanvasPortrait(this.world, this.content, this.assets, this.changed);
     }
     if (!ctx) {
@@ -121,6 +126,7 @@ export class CanvasExperience implements SceneController {
         ctx.fillRect(x, y, 1.5, 1.5);
       }
       ctx.globalAlpha = 1;
+      this.#heartPhotos?.draw(ctx, cx, cy, size, p);
     }
     if (state.act !== 'intro') return;
     const radius = Math.min(w, h) * (.18 + flight * .20);
@@ -178,6 +184,7 @@ export class CanvasExperience implements SceneController {
   dispose() {
     this.#disposed = true;
     this.#portrait?.dispose();
+    this.#heartPhotos?.dispose();
     this.#staticImage?.remove();
     this.#canvas.remove();
   }

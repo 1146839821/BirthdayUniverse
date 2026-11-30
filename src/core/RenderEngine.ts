@@ -110,7 +110,7 @@ export class RenderEngine implements SceneController {
     this.#lastFlight = flight;
     this.#arrival = state.act === 'intro' || reduced ? 0 : Math.max(0, this.#arrival - dt);
     const surge = Math.max(flight, flightEase(this.#arrival / 1.8) * this.#arrivalAmplitude);
-    const heartDistance = state.act === 'heart' ? Math.max(0, (.76 - this.#aspect) * 10) * (reduced ? 1 : flightEase(Math.min(elapsed / 4.8, 1))) : 0;
+    const heartDistance = state.act === 'heart' ? Math.max(0, (.79 - this.#aspect) * 11) * (reduced ? 1 : flightEase(Math.min(elapsed / 4.8, 1))) : 0;
     this.#camera.position.set(Math.sin(this.#time * .19) * .24, Math.cos(this.#time * .14) * .12, this.#baseDistance - surge * 6 + heartDistance);
     this.#camera.lookAt(0, 0, -2);
     this.#space.origin.visible = state.act === 'intro';
@@ -165,6 +165,7 @@ export class RenderEngine implements SceneController {
     if (import.meta.env.VITE_E2E === '1') {
       this.world.dataset.resources = `${this.#renderer.info.memory.geometries}/${this.#renderer.info.memory.textures}`;
       this.world.dataset.frames = this.#memories?.counts ?? '';
+      this.world.dataset.heartPhotos = String(this.#memories?.heartPhotoCount ?? 0);
       this.world.dataset.portraitEvidence = JSON.stringify(this.#portrait?.summary ?? null);
       this.world.dataset.ritual = JSON.stringify(this.#ritual?.summary ?? null);
       const { calls, triangles, points } = this.#renderer.info.render;

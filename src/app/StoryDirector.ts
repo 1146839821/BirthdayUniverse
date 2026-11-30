@@ -15,7 +15,7 @@ import { AnniversaryExtras } from '../ui/AnniversaryExtras';
 export class StoryDirector {
   readonly #view = new StoryView();
   readonly #audio: AudioManager;
-  readonly #assets = new AssetManager();
+  readonly #assets: AssetManager;
   readonly #lifecycle = new AbortController();
   readonly #motion = matchMedia('(prefers-reduced-motion: reduce)');
   readonly #lastAct: Act = 'letter';
@@ -36,7 +36,8 @@ export class StoryDirector {
   #recovering = false;
   #recoveryAttempted = false;
 
-  constructor(private readonly content: ContentConfig) {
+  constructor(private readonly content: ContentConfig, assets = new AssetManager()) {
+    this.#assets = assets;
     this.#audio = new AudioManager(content.audio);
     this.#letter = new LetterView(content);
     this.#audio.onchange = () => {

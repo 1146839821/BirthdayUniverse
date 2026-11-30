@@ -18,7 +18,7 @@ export class CanvasPortrait {
     private readonly assets: AssetManager,
     changed: () => void,
   ) {
-    void resolvePortrait(content.photos, content.heroPortraitId, assets, this.#abort.signal).then((entry) => {
+    void resolvePortrait(content.photos, content.heroPortraitId, assets, this.#abort.signal, content.portraitPhoto).then((entry) => {
       if (this.#abort.signal.aborted) return;
       this.#portrait = entry;
       if (entry && content.portraitMode === 'particles') this.#pixels = samplePortrait(entry.image, 1400);
