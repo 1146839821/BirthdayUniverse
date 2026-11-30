@@ -17,6 +17,13 @@
 
 ## 最终回归
 
+## 八音盒音乐修订
+
+- 在本地生成 40.60 秒的立体声八音盒版《生日快乐》铃声，编码为 96 kbps MP3，文件大小约 477 kB。演示资源为 `public/demo/birthday-music-box.mp3`，私有预览资源为 `private/audio/birthday-music-box.mp3`。
+- 私有预览点击“开启惊喜”后，`AudioManager` 进入 `playing` 状态，实际地址为 `/media/audio/bgm.mp3`。再次点击音乐按钮后进入 `paused` 状态。`curl` 返回 `200`、`Content-Type: audio/mpeg` 和完整文件长度 488115 字节。
+- `npm run typecheck`、`npm run lint`、`npm run test:unit`（24 项）、`npm run build` 通过。移动端 Playwright 开场与故障恢复专项 2 项通过，1 项按原有上下文丢失配置跳过。
+- 当前验证使用本机 Chrome 和回环地址。微信 iOS/Android 真机的音量、后台恢复和系统静音行为仍需正式 HTTPS 环境人工验证。
+
 | 验证 | 结果 |
 |---|---|
 | `npm ci --no-audit --no-fund`、`npm run typecheck`、`npm run lint` | 通过。npm 对可选的 `fsevents` 安装脚本有提示。 |

@@ -20,7 +20,7 @@ cp -n config/birthday.example.json private/birthday.json
 | `focus` | `{ "x": 0.5, "y": 0.5 }` 从左上角计，范围 0–1。相册小相框按此裁切，详情与肖像保留整图。 |
 | `portraitPhoto` | 单独指定第 4 幕的照片，沿用 `photos` 条目的写法。这张图只用于肖像幕。 |
 | `heroPortraitId` | 可从相册中选一项作主肖像。已填写 `portraitPhoto` 时优先使用该条目。私有构建要求提供其中一种。 |
-| `audio.bgm` / `audio.voice` | 可空。使用 `audio/` 内由本人录制或已获授权的 `.mp3` 或 `.m4a`。填了音频时，本地需有 FFmpeg 和 ffprobe。 |
+| `audio.bgm` / `audio.voice` | 可空。使用 `audio/` 内由本人录制或已获授权的 `.mp3` 或 `.m4a`。当前私有预览可直接使用 `audio/birthday-music-box.mp3`，这是本地生成的八音盒版《生日快乐》占位铃声。填了音频时，本地需有 FFmpeg 和 ffprobe。 |
 | `audio.bgmVolume` / `audio.voiceVolume` | 0–1。录音播放期间会压低背景音乐。iOS 音量由设备控制时使用临时静音。 |
 | `letter.title` / `letter.paragraphs` | `paragraphs` 为逐段文本数组。空数组使用项目默认十段情书。可使用中文标点和换行。 |
 | `wish.candleCount` | 1–12 支，默认 9。按实际喜好设置。 |
@@ -32,7 +32,7 @@ cp -n config/birthday.example.json private/birthday.json
 | `features.nicknameFireworks` | 默认开启，配置个性化短昵称时在中高画质的普通动态模式显示。HTML 祝福在各模式均可见。 |
 | `playback` | `allowSkip` 控制跳过按钮。`autoAdvance` 控制开场星际穿越结束后是否自动进入相册。 |
 
-照片示例使用虚构文件名。
+照片示例使用虚构文件名。演示版的背景音乐文件是 `public/demo/birthday-music-box.mp3`，不依赖外部 CDN。需要替换音乐时只复制已获授权的本地音频，并保留 `audio.bgm` 的同源相对路径。
 
 ```json
 {

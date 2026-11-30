@@ -85,3 +85,9 @@
 - 私有预览按配置直接展示提供的肖像原图，适配横竖屏，星光分布在相框两侧及下沿。启用减少动态效果时星光保持静止。
 - 重做单层粉色许愿蛋糕、奶油花、草莓及加厚托盘。根据最新参考做了双色立体数字蜡烛，使用浅黄米色和淡青蓝蜡面、暖白底托和可吹灭烛芯。局部羽化的星空背景与透明前景云层减少横竖屏接缝。
 - 选定的效果截图是 `artifacts/screenshots/desktop-wish.png` 与 `artifacts/screenshots/mobile-fireworks.png`。本地构建、浏览器复测和剩余真机项目见 [测试报告](TEST_REPORT.md)。
+
+## P7 后续音乐修订
+
+- 本地生成八音盒版《生日快乐》铃声，接入演示配置和当前私有预览配置。播放仍由“开启惊喜”的用户点击触发，顶部按钮支持暂停、重试和静音状态。
+- 私有预览实际播放 `media/audio/bgm.mp3`，服务器返回 `audio/mpeg`。Chrome 移动视口验证了点击后进入播放、再次点击进入暂停。`npm run typecheck`、`npm run lint`、`npm run test:unit` 24/24、`npm run build` 及开场故障回归通过。
+- 音频文件及替换命令记录在 [AUDIO.md](AUDIO.md)。微信 iOS 与 Android 真机的音量和后台恢复仍属于发布前人工验收。

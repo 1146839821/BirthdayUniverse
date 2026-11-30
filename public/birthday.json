@@ -1,1 +1,11 @@
-{ "schemaVersion": 1, "demo": true, "wish": { "candleCount": 9, "numberCandle": 27 } }
+{
+  "schemaVersion": 1,
+  "demo": true,
+  "audio": {
+    "bgm": "demo/birthday-music-box.mp3",
+    "voice": null,
+    "bgmVolume": 0.42,
+    "voiceVolume": 1
+  },
+  "wish": { "candleCount": 9, "numberCandle": 27 }
+}
